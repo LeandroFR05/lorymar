@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { getVarietyImage } from '../../utils/productDraft.js'
 import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
 import { ChevronIcon } from './FormIcons.jsx'
@@ -80,6 +80,7 @@ export default function AddProductForm({
               </option>
             ))}
           </select>
+          {/* Mensaje de error */}
           {error ? <p className="admin-form__message admin-form__message--error" role="alert">{error}</p> : null}
         </div>
 
