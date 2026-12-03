@@ -8,9 +8,8 @@ Vite + React 19. JavaScript puro mientras no exista una spec aprobada que justif
 migrar a TypeScript. Se utiliza Zustand cuando es necesario estados globales.
 No se añade un UI-kit sin una spec aprobada que lo justifique.
 
-## 2. La spec manda
-No se escribe ni se cambia código sin una spec aprobada en `specs/`. Si el código y la
-spec difieren, se corrige primero la spec y después el código.
+## 2. Uso de la spec
+Solo utilizar el flujo sdd en tareas grandes, que requieran muchos pasos.
 
 ## 3. Lógica fuera de componentes
 Los componentes (`src/components/`, `src/pages/`) solo renderizan y orquestan props.

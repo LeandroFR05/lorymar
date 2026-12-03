@@ -2,7 +2,7 @@
    rosa mosqueta (único acento vivo) y kraft (tapones). Se mantienen los nombres históricos
    (--cream, --green…) porque otras hojas los usan; su valor ya no coincide con el nombre. */
 :root {
-  --cream: #ecefdc; /* fondo de página: aloe claro */
+  --cream: #ffffff; /* fondo de página: aloe claro */
   --sand: #dfe5c8; /* franjas: aloe más profundo */
   --surface: #f8f6ec; /* superficies elevadas: avena */
   --sage: #9bb07a;

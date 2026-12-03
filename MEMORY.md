@@ -18,20 +18,27 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 - `CURRENT_YEAR` calculado al cargar el módulo, sin `Date` en render.
 - Rol por claim de `app_metadata` (003, decisión del usuario): cero tablas nuevas; cambiar el rol surte efecto al refrescar la sesión (token nuevo), no en la consulta siguiente.
 - Nuevos admins se crean desde el dashboard/SQL asignando el claim; nunca desde la web.
+- Alta `/admin`: el flujo 1 comparte un borrador local entre producto, variedad y presentación; la tarjeta de variedad usa la primera foto disponible. Publicar/guardar aún no persiste y la presentación directa espera el flujo 2.
 
 ## Aprendizajes y errores a evitar
 - Deuda: marca mezclada LoryMar/Raíz & Flor; falta `robots.txt`; input del newsletter sin `autocomplete`; falta fallback SPA en deploy.
 - Login del panel provisional e inseguro (`sessionStorage`, credenciales demo en el cliente) y formulario `/admin` sin persistir: la 003 dejó la base lista, el frontend va en specs futuras.
+- Nueva página `/login` con formulario de correo y contraseña, estilos propios y link a `/registro`.
+- Autenticación con Supabase Auth: login con rol (`app_metadata.role === 'admin'`); admin redirige a `/admin` con sesión persistente, cliente a `/`.
+- `supabaseClient.js` mantiene la sesión persistente. Se usa un único cliente para evitar conflictos entre instancias de GoTrue.
+- Nuevo hook `useAuth` centraliza sesión, rol y logout; `useAdminSession` lo usa internamente.
+- Logout disponible en el menú desplegable del navbar y en el panel de administración.
 - Vista de detalle y carrusel de categorías pendientes; el Hero sigue con `src/data/products.js` (ya no alimenta la grilla).
 - `useSearchParams`: `getAll('categoria')` devuelve `['']` con `?categoria=`; hay que distinguirlo de `[]`.
 - Carrusel del Hero: respeta `prefers-reduced-motion` y se pausa en hover/focus.
 - `supabase-js` reintenta solo GET (máx. 3, backoff) por defecto; desactivado con `db: { retry: false }` (RF-3 y RF-28 de la 002).
 - GoTrue: `example.*` rechazado por la validación de correos; el signup duplicado NO actualiza la contraseña (respuesta señuelo 200 con UUID falso); confirmación de correo activa y cuota horaria muy baja → 429 en pruebas.
 - PG 17: la vista `pg_policies` expone el WITH CHECK como `with_check`, no `with_qual`.
+- `useAdminSession` registra el listener una sola vez; ambos caminos async verifican `mounted` y cierran `isLoading`, evitando capturar estado obsoleto.
 
 ## Próximos pasos
 - Spec del carrusel de categorías y vista de detalle.
-- Autenticación real del panel y persistencia del formulario `/admin`.
-- Actualizar `AGENTS.md` (products.js ya no es el catálogo) y formalizar la excepción del principio 5 en `docs/constitution.md`.
+- Persistencia de borrador/publicación en `/admin` y flujo 2 de presentación directa.
+- Implementar registro funcional en `/registro` y conectar `/login` con Supabase Auth.
 - Focus trap y retorno de foco al modal `AdminLogin`.
 - La cuenta de cliente de las pruebas queda a elección del usuario (borrable desde el dashboard); la del dueño se conserva.

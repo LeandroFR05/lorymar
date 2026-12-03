@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-// Cliente anónimo de Supabase para lectura del catálogo público sin sesión persistente (RF-2).
+// Cliente de Supabase para catálogo público y autenticación.
+// La sesión persiste en localStorage para que el administrador mantenga el acceso al panel.
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
@@ -12,8 +13,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     retry: false,
   },
   auth: {
-    persistSession: false,
-    autoRefreshToken: false,
+    persistSession: true,
+    autoRefreshToken: true,
     detectSessionInUrl: false,
   },
 })

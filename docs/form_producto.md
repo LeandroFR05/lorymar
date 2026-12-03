@@ -1,0 +1,2 @@
+- No se utiliza Zustand para los estados globales por el momento.
+- No se utilizan múltiples rutas.

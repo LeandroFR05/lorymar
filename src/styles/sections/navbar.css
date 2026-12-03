@@ -92,6 +92,47 @@
   transform: translateY(-7px) rotate(-45deg);
 }
 
+/* Menú desplegable del botón de usuario */
+.navbar__user {
+  position: relative;
+}
+
+.navbar__user-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem;
+}
+
+.navbar__user-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 160px;
+  padding: 0.5rem;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  z-index: 60;
+}
+
+.navbar__user-option {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: 500 0.9rem var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.navbar__user-option:hover {
+  background: var(--sand);
+}
+
 /* Modal de acceso al panel de administración */
 .admin-login {
   position: fixed;

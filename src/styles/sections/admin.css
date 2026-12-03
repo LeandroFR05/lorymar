@@ -48,22 +48,64 @@
   margin: 0 0 1.5rem;
 }
 
-/* Formulario de alta de productos */
-.admin-form {
-  display: grid;
-  gap: 1.1rem;
+/* Botón de cierre de sesión en el menú lateral */
+.admin-panel__logout {
+  width: 100%;
+  margin-top: 2rem;
+  padding: 0.7rem 1rem;
+  border: 1.5px solid var(--terracotta);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--terracotta);
+  font: 500 0.95rem var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.admin-panel__logout:hover {
+  background: var(--terracotta);
+  color: #fff;
+}
+
+/* Publicación: producto, variedad y presentación comparten la misma superficie. */
+.publication-form {
+  width: 100%;
   max-width: 560px;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+  border-radius: 12px;
+  background: #f7fff7;
+}
+
+.publication-form__title {
+  margin: 0;
+  color: #171b17;
+  font-family: var(--font-sans);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.admin-form {
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  gap: 1rem;
 }
 
 .admin-form__field {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.3rem;
 }
 
 .admin-form__field label {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--muted);
+  color: #242824;
+  font-size: 0.95rem;
+  font-weight: 400;
 }
 
 .admin-form__field input[type='text'],
@@ -71,13 +113,14 @@
 .admin-form__field select,
 .admin-form__field textarea {
   width: 100%;
-  padding: 0.8rem 1rem;
-  border: 1.5px solid var(--sand);
-  border-radius: 10px;
-  background: #fff;
+  min-height: 42px;
+  padding: 0.65rem 0.85rem;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  outline: none;
+  background: #efedef;
   color: var(--text);
   font: 1rem var(--font-sans);
-  outline: none;
   transition: border-color 0.25s ease;
 }
 
@@ -88,15 +131,7 @@
 .admin-form__field input:focus,
 .admin-form__field select:focus,
 .admin-form__field textarea:focus {
-  border-color: var(--green);
-}
-
-.admin-form__preview {
-  width: 120px;
-  height: 120px;
-  object-fit: cover;
-  border-radius: 12px;
-  margin-top: 0.4rem;
+  border-color: #3f7845;
 }
 
 .admin-form__message {
@@ -105,6 +140,166 @@
   font-size: 0.9rem;
 }
 
-.admin-form .btn {
-  justify-self: start;
+.admin-form__message--error {
+  color: var(--terracotta);
+}
+
+/* Encabezados desplegables de variedades y presentaciones. */
+.publication-form__section {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.publication-form__section-heading,
+.publication-form__section-toggle {
+  width: 100%;
+  min-height: 28px;
+  padding: 0 0 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid #858985;
+  background: transparent;
+  color: #242824;
+  font: 1rem var(--font-sans);
+  text-align: left;
+}
+
+.publication-form__section-toggle {
+  cursor: pointer;
+}
+
+.publication-form__chevron {
+  flex: 0 0 auto;
+  transition: transform 0.2s ease;
+}
+
+.publication-form__section-toggle[aria-expanded='false'] .publication-form__chevron {
+  transform: rotate(-90deg);
+}
+
+.publication-form__collection {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+/* Tarjetas del borrador y acceso para sumar otro elemento. */
+.draft-card {
+  position: relative;
+  min-width: 0;
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e5ffde;
+}
+
+.draft-card__delete {
+  position: absolute;
+  z-index: 1;
+  top: 0.35rem;
+  right: 0.35rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(247, 255, 247, 0.82);
+  color: #4f5e4c;
+  cursor: pointer;
+}
+
+.draft-card__media {
+  flex: 1;
+  min-height: 150px;
+}
+
+.draft-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.draft-card__title {
+  min-height: 76px;
+  margin: 0;
+  padding: 1rem;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.draft-card__media + .draft-card__title {
+  flex: 0;
+}
+
+.add-item-card {
+  min-width: 0;
+  min-height: 230px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #52634c;
+  font: 1rem var(--font-sans);
+  cursor: pointer;
+}
+
+.add-item-card:hover {
+  background: rgba(229, 255, 222, 0.55);
+}
+
+/* Selector de imagen: toda la superficie abre el explorador de archivos. */
+.image-upload {
+  position: relative;
+  height: 180px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e5ffde;
+  color: #5d7056;
+  cursor: pointer;
+}
+
+.image-upload:focus-within {
+  outline: 3px solid var(--terracotta);
+  outline-offset: 3px;
+}
+
+.image-upload__preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-upload__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.publication-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.publication-form__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.25rem;
 }

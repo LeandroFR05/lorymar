@@ -13,8 +13,9 @@ npm run lint      # oxlint (config en .oxlintrc.json)
 
 ## Estructura
 - `src/App.jsx` — compone las secciones en orden: Navbar, Hero, Values, ProductGrid, About, Testimonials, Newsletter, Footer. Añadir una sección nueva = crear componente en `src/components/` e insertarlo aquí.
-- `src/data/products.js` — fuente provisional, ya no alimenta la grilla de inicio: esa lee de Supabase con rol anónimo (`src/utils/catalogQuery.js` + `src/hooks/useCatalog.js` + `src/utils/catalogMapper.js`). Queda solo como fuente del carrusel del Hero (`src/components/sections/Hero.jsx`) y de las categorías del formulario del panel (`src/components/admin/AddProductForm.jsx`), y está llamada a ser reemplazada cuando se implemente el carrusel de categorías y la vista de detalle. `color` pinta el fondo ilustrado mientras no haya foto; al añadir imágenes, poner `image: '/productos/x.jpg'` (en `public/`) y la tarjeta la muestra automáticamente.
-- `src/utils/` — lógica pura y acceso a datos: `catalogQuery.js` (consulta al catálogo), `catalogMapper.js` (mapeo filas → tarjetas), `categoryFilter.js` (filtro y parámetro `categoria`), `representativePresentation.js` (presentación más barata), `formatPrice.js` (pesos argentinos), `text.js`, `categoryColor.js`, `env.js` y `supabaseClient.js`.
+- `src/data/products.js` — fuente provisional, ya no alimenta la grilla de inicio: esa lee de Supabase con rol anónimo (`src/utils/catalogQuery.js` + `src/hooks/useCatalog.js` + `src/utils/catalogMapper.js`). Queda solo como fuente del carrusel del Hero (`src/components/sections/Hero.jsx`), y está llamada a ser reemplazada cuando se implemente el carrusel de categorías y la vista de detalle. `color` pinta el fondo ilustrado mientras no haya foto; al añadir imágenes, poner `image: '/productos/x.jpg'` (en `public/`) y la tarjeta la muestra automáticamente.
+- `src/components/admin/ProductPublicationFlow.jsx` — coordina el alta anidada con `AddProductForm`, `AddVariety` y `AddPresentation`. `useProductPublication` mantiene el borrador compartido y `useCategories` lee las categorías de Supabase; guardar/publicar aún no persiste.
+- `src/utils/` — lógica pura y acceso a datos: `catalogQuery.js` (consulta al catálogo), `catalogMapper.js` (mapeo filas → tarjetas), `categoryFilter.js` (filtro y parámetro `categoria`), `representativePresentation.js` (presentación más barata), `productDraft.js` (operaciones del borrador), `categoryQuery.js` (categorías del alta), `formatPrice.js` (pesos argentinos), `text.js`, `categoryColor.js`, `env.js` y `supabaseClient.js`.
 - `src/index.css` — solo `@import`s: es el punto de entrada de los estilos; el orden de los imports es parte de la cascada. Stylesheet global (sin CSS modules ni Tailwind). El contenido vive en `src/styles/`: `variables.css` (custom properties), `base.css` (reset, tipografía, utilidades y `prefers-reduced-motion`), `buttons.css`, `sections/<seccion>.css` (incluye sus `@keyframes`) y `responsive.css` (todos los `@media` agrupados). Fuentes (`Cormorant Garamond`, `Inter`) se cargan en `index.html` via Google Fonts.
 
 ## Convenciones
@@ -47,4 +48,4 @@ dejarlo en la memoria.
 - Tests: `node --test`
 
 ## Reglas
-- Lee `docs/constitution.md` y la spec activa (`specs/NNN-*/`) antes de tocar código. 
+- Lee `docs/constitution.md` y la spec activa (`specs/NNN-*/`), (esta última solamente cuando el usuario lo aclare), antes de tocar código.

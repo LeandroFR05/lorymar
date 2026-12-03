@@ -1,61 +1,41 @@
-import { useEffect, useRef, useState } from 'react'
-import { categories } from '../../data/products.js'
-import { formatPrice } from '../../utils/formatPrice.js'
+import { useState, useRef } from 'react'
+import { getVarietyImage } from '../../utils/productDraft.js'
+import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
+import { ChevronIcon } from './FormIcons.jsx'
 
-// "Todos" es solo un filtro del catálogo, no una categoría asignable a un producto.
-const PRODUCT_CATEGORIES = categories.filter((c) => c !== 'Todos')
 
-const EMPTY_FORM = { name: '', category: '', description: '', price: '' }
 
-export default function AddProductForm() {
-  const [form, setForm] = useState(EMPTY_FORM)
-  const [image, setImage] = useState(null) // { file, url } con url de vista previa
-  const [message, setMessage] = useState('')
-  const fileInputRef = useRef(null)
+// Vista principal del borrador: datos del producto y variedades ya incorporadas.
+export default function AddProductForm({
+  product,
+  categoryData,
+  message,
+  onChange,
+  onAddVariety,
+  onDeleteVariety,
+  onSaveDraft,
+  onPublish,
+}) {
+  const { categories, isLoading, error } = categoryData
+  const [areVarietiesOpen, setAreVarietiesOpen] = useState(true)
+  const hasVarieties = product.varieties.length > 0
+  
 
-  // Libera la URL temporal de la vista previa al cambiar de imagen o desmontar.
-  const previewUrl = image?.url
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl)
-    }
-  }, [previewUrl])
-
-  const handleChange = (e) => {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
-    setMessage('')
+  const handleChange = (event) => {
+    const { name, value } = event.target
+    onChange(name, value)
   }
 
-  const handleImage = (e) => {
-    const file = e.target.files[0]
-    setImage(file ? { file, url: URL.createObjectURL(file) } : null)
-    setMessage('')
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    // Objeto con la misma forma que `src/data/products.js` (contrato del catálogo).
-    // TODO: enviarlo a la base de datos cuando exista; por ahora no se guarda.
-    const product = {
-      name: form.name.trim(),
-      category: form.category,
-      description: form.description.trim(),
-      price: Number(form.price),
-      image: image?.file.name ?? null,
-    }
-
-    setMessage(`Producto «${product.name}» validado. Aún no se guarda: falta la base de datos.`)
-    setForm(EMPTY_FORM)
-    setImage(null)
-    if (fileInputRef.current) fileInputRef.current.value = ''
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    onPublish()
   }
 
   return (
-    <section aria-labelledby="add-product-title">
-      <h1 id="add-product-title">Nuevo producto</h1>
+    <section aria-labelledby="add-product-title" className="publication-form">
+      <h3 id="add-product-title" className="publication-form__title">Nuevo producto</h3>
 
+      {/* Sección principal */}
       <form className="admin-form" onSubmit={handleSubmit}>
         <div className="admin-form__field">
           <label htmlFor="product-name">Nombre</label>
@@ -64,7 +44,7 @@ export default function AddProductForm() {
             name="name"
             type="text"
             required
-            value={form.name}
+            value={product.name}
             onChange={handleChange}
           />
         </div>
@@ -76,7 +56,7 @@ export default function AddProductForm() {
             name="description"
             rows="4"
             required
-            value={form.description}
+            value={product.description}
             onChange={handleChange}
           />
         </div>
@@ -87,71 +67,82 @@ export default function AddProductForm() {
             id="product-category"
             name="category"
             required
-            value={form.category}
+            value={product.category}
+            disabled={isLoading}
             onChange={handleChange}
           >
             <option value="" disabled>
-              Selecciona una categoría
+              {isLoading ? 'Cargando categorías…' : 'Seleccioná una categoría'}
             </option>
-            {PRODUCT_CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
+            {categories.map((category) => (
+              <option key={category.name} value={category.name}>
+                {category.name}
               </option>
             ))}
           </select>
-        </div>
-        <div>   
-          <button type="button">
-            + Agregar variedad
-          </button>
-          <button type="button">
-            + Agregar presentación
-          </button>
-        </div>   
-
-        <div className="admin-form__field">
-          <label htmlFor="product-price">Precio ($)</label>
-          <input
-            id="product-price"
-            name="price"
-            type="number"
-            min="0.01"
-            step="0.01"
-            required
-            value={form.price}
-            onChange={handleChange}
-          />
-          {form.price !== '' && !Number.isNaN(Number(form.price)) && (
-            <span className="admin-form__price-preview" aria-live="polite">
-              {formatPrice(Number(form.price))}
-            </span>
-          )}
+          {error ? <p className="admin-form__message admin-form__message--error" role="alert">{error}</p> : null}
         </div>
 
-        <div className="admin-form__field">
-          <label htmlFor="product-image">Imagen</label>
-          <input
-            ref={fileInputRef}
-            id="product-image"
-            type="file"
-            accept="image/*"
-            required
-            onChange={handleImage}
-          />
-          {image && (
-            <img className="admin-form__preview" src={image.url} alt="Vista previa del producto" />
-          )}
-        </div>
+        {/* Sección que aparece cuando tenemos variedades */}
+        {hasVarieties ? (
+          <>
+            <section className="publication-form__section" aria-label="Variedades del producto">
+              <button
+                type="button"
+                className="publication-form__section-toggle"
+                aria-expanded={areVarietiesOpen}
+                aria-controls="variety-list"
+                onClick={() => setAreVarietiesOpen((isOpen) => !isOpen)}
+              >
+                <span>Variedades</span>
+                <ChevronIcon />
+              </button>
 
-        {message && (
-          <p className="admin-form__message" role="status">
-            {message}
-          </p>
+              {areVarietiesOpen ? (
+                <div className="publication-form__collection" id="variety-list">
+                  {product.varieties.map((variety) => (
+                    <DraftItemCard
+                      key={variety.id}
+                      title={variety.name}
+                      image={getVarietyImage(variety)}
+                      deleteLabel={`Eliminar variedad ${variety.name}`}
+                      onDelete={() => onDeleteVariety(variety.id)}
+                    />
+                  ))}
+                  <AddItemCard label="Agregar variedad" onClick={onAddVariety} />
+                </div>
+              ) : null}
+            </section>
+
+            {/* Publicar el producto en el catálogo o guardarlo como borrador */}
+            <div className="publication-form__actions">
+              <button type="button" className="btn-operation btn-operation--draft" onClick={onSaveDraft}>
+                Guardar como borrador
+              </button>
+              <button type="submit" className="btn-operation btn-operation--publish">
+                Publicar producto
+              </button>
+            </div>
+          </>
+        ) : (
+          // Si no existe ninguna variedad, se muestran estos botones
+          <div className="product-form__operations">
+            <button type="button" className="btn-operation" onClick={onAddVariety}>
+              + Agregar variedad
+            </button>
+            <button
+              type="button"
+              className="btn-operation"
+              disabled
+              title="Este recorrido se implementará con el flujo de presentación directa"
+            >
+              + Agregar presentación
+            </button>
+          </div>
         )}
 
-        <button type="submit" className="btn">
-          Agregar producto
-        </button>
+        {/* Mensaje de estado */}
+        {message ? <p className="admin-form__message" role="status">{message}</p> : null}
       </form>
     </section>
   )

@@ -69,3 +69,72 @@
   border-color: var(--green);
   color: var(--green);
 }
+
+
+
+.product-form__operations {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+/* Acciones del flujo de publicación y sus variantes según la captura de cada vista. */
+.btn-operation {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.7rem 0.8rem;
+  border: 1.5px solid #009d54;
+  border-radius: 7px;
+  background: #009d54;
+  color: #fff;
+  font: 600 0.9rem var(--font-sans);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-operation:hover {
+  border-color: #008347;
+  background: #008347;
+}
+
+.btn-operation:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-operation:disabled:hover {
+  border-color: #009d54;
+  background: #009d54;
+}
+
+.btn-operation--back {
+  border-color: #9a4c25;
+  background: #ff650c;
+}
+
+.btn-operation--back:hover {
+  border-color: #9a4c25;
+  background: #e65400;
+}
+
+.btn-operation--save {
+  border-color: #3f4853;
+  background: #cfe4ff;
+  color: #171b17;
+}
+
+.btn-operation--save:hover {
+  border-color: #3f4853;
+  background: #b9d6fb;
+}
+
+.btn-operation--draft {
+  border-color: #ffc65e;
+  background: #ffc65e;
+}
+
+.btn-operation--draft:hover {
+  border-color: #efb547;
+  background: #efb547;
+}

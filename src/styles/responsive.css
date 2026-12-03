@@ -94,6 +94,12 @@
     padding: 2rem 1.5rem;
   }
 }
+@media (max-width: 480px) {
+  .auth-page__box {
+    padding: 2rem 1.5rem;
+  }
+}
+
 @media (max-width: 720px) {
   /* Panel admin: el menú pasa arriba del contenido */
   .admin-panel {
@@ -102,5 +108,23 @@
 
   .admin-panel__content {
     padding: 1.5rem 1.25rem;
+  }
+}
+
+@media (max-width: 420px) {
+  /* En pantallas angostas, tarjetas y campos dobles ocupan todo el ancho. */
+  .publication-form__collection,
+  .publication-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .publication-form__actions,
+  .product-form__operations {
+    gap: 0.5rem;
+  }
+
+  .btn-operation {
+    padding-inline: 0.45rem;
+    font-size: 0.8rem;
   }
 }
