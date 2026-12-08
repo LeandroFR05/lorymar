@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { getVarietyImage } from '../../utils/productDraft.js'
 import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
 import { ChevronIcon } from './FormIcons.jsx'
@@ -12,6 +12,7 @@ export default function AddProductForm({
   message,
   onChange,
   onAddVariety,
+  onEditVariety,
   onDeleteVariety,
   onSaveDraft,
   onPublish,
@@ -19,8 +20,9 @@ export default function AddProductForm({
   const { categories, isLoading, error } = categoryData
   const [areVarietiesOpen, setAreVarietiesOpen] = useState(true)
   const hasVarieties = product.varieties.length > 0
-  
 
+
+  // Todos los campos comparten este handler.
   const handleChange = (event) => {
     const { name, value } = event.target
     onChange(name, value)
@@ -31,6 +33,12 @@ export default function AddProductForm({
     onPublish()
   }
 
+  const handleEditVariety = (variety) => {
+    onEditVariety({ ...variety }) // Actualiza la variedad en el estado global.
+  }
+
+
+  
   return (
     <section aria-labelledby="add-product-title" className="publication-form">
       <h3 id="add-product-title" className="publication-form__title">Nuevo producto</h3>
@@ -106,6 +114,7 @@ export default function AddProductForm({
                       title={variety.name}
                       image={getVarietyImage(variety)}
                       deleteLabel={`Eliminar variedad ${variety.name}`}
+                      onEdit={() => handleEditVariety(variety)} // Podemos editar cada variedad.
                       onDelete={() => onDeleteVariety(variety.id)}
                     />
                   ))}

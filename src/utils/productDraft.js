@@ -39,10 +39,20 @@ export function addPresentation(variety, presentation) {
   }
 }
 
+// Reemplaza la presentación con el mismo id y conserva el orden del arreglo.
+export function updatePresentation(variety, presentation) {
+  return {
+    ...variety,
+    presentations: variety.presentations.map((item) => (
+      item.id === presentation.id ? presentation : item
+    )),
+  }
+}
+
 export function removePresentation(variety, presentationId) {
   return {
     ...variety,
-    presentations: variety.presentations.filter(({ id }) => id !== presentationId),
+    presentations: variety.presentations.filter(({ id }) => id !== presentationId), // Filtra las presentaciones que no contengan el id que queremos eliminar.
   }
 }
 
@@ -50,6 +60,15 @@ export function addVariety(product, variety) {
   return {
     ...product,
     varieties: [...product.varieties, variety],
+  }
+}
+
+export function updatingVariety(product, variety) {
+  return {
+    ...product,
+    varieties: product.varieties.map((item) => (
+      item.id === variety.id ? variety : item
+    )),
   }
 }
 

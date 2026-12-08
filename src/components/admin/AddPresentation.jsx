@@ -1,6 +1,8 @@
 import ImagePreview from './ImagePreview.jsx'
 import { ChevronIcon, PlusIcon } from './FormIcons.jsx'
 
+
+
 // Editor de una presentación dentro de la variedad activa.
 export default function AddPresentation({ presentation, onChange, onSave, onBack }) {
   const handleChange = (event) => {
@@ -12,6 +14,7 @@ export default function AddPresentation({ presentation, onChange, onSave, onBack
     event.preventDefault()
     onSave()
   }
+
 
   return (
     <form className="admin-form publication-form__presentation" onSubmit={handleSubmit}>
@@ -128,7 +131,6 @@ export default function AddPresentation({ presentation, onChange, onSave, onBack
             name="image"
             type="file"
             accept="image/*"
-            required
             onChange={(event) => onChange('image', event.target.files[0] ?? null)}
           />
         </div>
