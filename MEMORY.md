@@ -19,6 +19,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 - Rol por claim de `app_metadata` (003, decisión del usuario): cero tablas nuevas; cambiar el rol surte efecto al refrescar la sesión (token nuevo), no en la consulta siguiente.
 - Nuevos admins se crean desde el dashboard/SQL asignando el claim; nunca desde la web.
 - Alta `/admin`: el flujo 1 comparte un borrador local entre producto, variedad y presentación; la tarjeta de variedad usa la primera foto disponible. Publicar/guardar aún no persiste y la presentación directa espera el flujo 2.
+- `AddProductForm` usa inputs controlados por el borrador (un solo origen de verdad, sin commit en `blur`); el compilador se encarga de no re-renderizar los hijos, así que no hace falta `memo`/`useCallback` manual. Se descartó aislar inputs con estado local: duplicaba el estado, el `select` se rompió al cambiar la firma del handler compartido y Enter publicaba sin el último cambio.
 
 ## Aprendizajes y errores a evitar
 - Deuda: marca mezclada LoryMar/Raíz & Flor; falta `robots.txt`; input del newsletter sin `autocomplete`; falta fallback SPA en deploy.
@@ -35,6 +36,9 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 - GoTrue: `example.*` rechazado por la validación de correos; el signup duplicado NO actualiza la contraseña (respuesta señuelo 200 con UUID falso); confirmación de correo activa y cuota horaria muy baja → 429 en pruebas.
 - PG 17: la vista `pg_policies` expone el WITH CHECK como `with_check`, no `with_qual`.
 - `useAdminSession` registra el listener una sola vez; ambos caminos async verifican `mounted` y cierran `isLoading`, evitando capturar estado obsoleto.
+- Alta de presentación: cadena síncrona `AddPresentation` → `AddVariety` → `ProductPublicationFlow` → `useProductPublication` → `productDraft`; cada salto tiene una razón (evento, estado de UI, dueño del borrador, lógica pura). Cuando llegue la persistencia, los dos últimos saltos pasan a async y `AddVariety` no debe resetear el borrador local hasta que el guardado resuelva.
+- Las tarjetas con acciones separadas deben evitar botones anidados: borrar una presentación no debe propagar el clic a la acción de editar.
+- Editar presentación: la tarjeta carga el ítem en el estado local de `AddVariety` (antes solo abría el editor y mostraba el último guardado) y `savePresentation` hace upsert por `id` (`updatePresentation` en `productDraft.js`) para no duplicar. `DraftItemCard` recibe `onEdit`, no el setter.
 
 ## Próximos pasos
 - Spec del carrusel de categorías y vista de detalle.

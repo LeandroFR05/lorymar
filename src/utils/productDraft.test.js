@@ -6,6 +6,7 @@ import {
   getVarietyImage,
   removePresentation,
   removeVariety,
+  updatePresentation,
 } from './productDraft.js'
 
 const presentation = (id, image = null) => ({ id, image })
@@ -20,6 +21,17 @@ describe('productDraft', () => {
 
     assert.deepEqual(original.presentations, [])
     assert.deepEqual(updated.presentations, [firstPresentation])
+  })
+
+  it('reemplaza la presentación editada sin cambiar el orden ni mutar el original', () => {
+    const original = variety('variedad-1', [presentation('a'), presentation('b')])
+    const edited = { ...presentation('a'), description: 'Nueva descripción' }
+
+    const updated = updatePresentation(original, edited)
+
+    assert.deepEqual(updated.presentations.map(({ id }) => id), ['a', 'b'])
+    assert.equal(updated.presentations[0].description, 'Nueva descripción')
+    assert.equal(original.presentations[0].description, undefined)
   })
 
   it('elimina solo la presentación indicada', () => {

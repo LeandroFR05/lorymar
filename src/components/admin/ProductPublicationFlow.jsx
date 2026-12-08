@@ -15,7 +15,7 @@ export default function ProductPublicationFlow() {
         key={publication.activeVariety.id}
         variety={publication.activeVariety}
         onChange={publication.updateVariety}
-        onAddPresentation={publication.savePresentation}
+        onSavePresentation={publication.savePresentation}
         onDeletePresentation={publication.deletePresentation}
         onSave={publication.saveVariety}
         onBack={publication.cancelVariety}
@@ -31,6 +31,7 @@ export default function ProductPublicationFlow() {
       message={publication.message}
       onChange={publication.updateProduct}
       onAddVariety={publication.startVariety}
+      onEditVariety={publication.editVariety}
       onDeleteVariety={publication.deleteVariety}
       onSaveDraft={publication.saveDraft}
       onPublish={publication.publishProduct}

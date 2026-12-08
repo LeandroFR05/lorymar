@@ -4,35 +4,47 @@ import AddPresentation from './AddPresentation.jsx'
 import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
 import { ChevronIcon } from './FormIcons.jsx'
 
+
+
 // Alta de una variedad: alterna entre editar una presentación y ver las ya guardadas.
 export default function AddVariety({
   variety,
   onChange,
-  onAddPresentation,
+  onSavePresentation,
   onDeletePresentation,
   onSave,
   onBack,
 }) {
 
-  const [presentation, setPresentation] = useState(createEmptyPresentation)
-  const [isPresentationEditing, setIsPresentationEditing] = useState(true)
+  // Variables de estado
+  const [presentation, setPresentation] = useState(createEmptyPresentation) // La variedad en el estado global, contiene a todas las presentaciones.
+  const [isPresentationEditing, setIsPresentationEditing] = useState(false)
   const [arePresentationsOpen, setArePresentationsOpen] = useState(true)
   const formId = `variety-form-${variety.id}`
-  const showPresentationForm = isPresentationEditing || variety.presentations.length === 0
+  const showPresentationForm = isPresentationEditing === true || variety.presentations.length === 0
 
+
+  // Mientras estamos escribiendo se actualiza el estado.
   const updatePresentation = (field, value) => {
     setPresentation((current) => ({ ...current, [field]: value }))
   }
 
+  // Guarda la presentación nueva o la editada y vuelve al listado de tarjetas.
   const handleSavePresentation = () => {
-    onAddPresentation(presentation)
+    onSavePresentation(presentation) // Guarda la presentación en el borrador de la variedad en el estado global.
+    setIsPresentationEditing(false) // Ya no estamos editando, por lo tanto es false.
+    setArePresentationsOpen(true) // Se abre la lista de presentaciones para que se vea la recién agregada.
     setPresentation(createEmptyPresentation())
-    setIsPresentationEditing(false)
-    setArePresentationsOpen(true)
   }
 
   const handleAddPresentation = () => {
     setPresentation(createEmptyPresentation())
+    setIsPresentationEditing(true)
+  }
+
+  // Carga en el formulario la presentación elegida, conservando su id para editarla.
+  const handleEditPresentation = (item) => {
+    setPresentation({ ...item }) // Setea el estado local.
     setIsPresentationEditing(true)
   }
 
@@ -52,6 +64,8 @@ export default function AddVariety({
     onSave()
   }
 
+
+  
   return (
     <section aria-labelledby="add-variety-title" className="publication-form">
       <h3 id="add-variety-title" className="publication-form__title">Variedad</h3>
@@ -107,12 +121,14 @@ export default function AddVariety({
 
             {arePresentationsOpen ? (
               <div className="publication-form__collection" id="presentation-list">
+                {/* Se recorre cada presentación */}
                 {variety.presentations.map((item) => (
                   <DraftItemCard
                     key={item.id}
                     title={item.description}
                     image={item.image}
                     deleteLabel={`Eliminar presentación ${item.description}`}
+                    onEdit={() => handleEditPresentation(item)} // Podemos editar cada presentación.
                     onDelete={() => onDeletePresentation(item.id)}
                   />
                 ))}
