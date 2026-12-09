@@ -27,7 +27,7 @@ export async function fetchCatalog(client) {
     )
   }
 
-  if (!Array.isArray(data)) return []
+  if (!Array.isArray(data)) return [] // no hay filas, no hay variedades: retorna vacío (RF-29)
 
-  return data
+  return data // retorna las filas de la tabla `varieties` con sus relaciones (RF-3, RF-31)
 }

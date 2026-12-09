@@ -32,20 +32,23 @@ export function useCatalog() {
 
   // Aplica el resultado de una lectura solo si el componente sigue montado y la
   // respuesta corresponde a la petición más reciente.
-  const applyResult = useCallback((rows, loadError) => {
-    if (!isMountedRef.current) return
+  const applyResult = useCallback(
+    (rows, loadError) => {
+      if (!isMountedRef.current) return
 
-    if (loadError) {
-      setCatalog(null)
-      setError(loadError)
-      setStatus(ERROR_STATUS)
-      return
-    }
+      if (loadError) {
+        setCatalog(null)
+        setError(loadError)
+        setStatus(ERROR_STATUS)
+        return
+      }
 
-    setCatalog(buildCatalog(rows))
-    setError(null)
-    setStatus(READY_STATUS)
-  }, [])
+      setCatalog(buildCatalog(rows))
+      setError(null)
+      setStatus(READY_STATUS)
+    },
+    [],
+  )
 
 
 
@@ -55,8 +58,9 @@ export function useCatalog() {
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
 
-    fetchCatalog(supabase).then(
-      // Devuelve las filas de las tablas
+    // Se hace la consulta a la bd en catalogQuery.js
+    fetchCatalog(supabase).then( 
+      // Devuelve las filas de las tablas del catálogo
       (rows) => {
         if (requestIdRef.current !== requestId) return
         applyResult(rows, null)
@@ -71,13 +75,14 @@ export function useCatalog() {
 
 
   // Repite la lectura y vuelve al estado de carga mientras se resuelve (RF-28).
-  const retry = useCallback(() => {
+  const retry = () => {
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
 
     setStatus(LOADING_STATUS)
     setError(null)
 
+    // Función que busca el cliente de la bd en supabaseClient.js y hace la consulta en catalogQuery.js
     fetchCatalog(supabase).then(
       (rows) => {
         if (requestIdRef.current !== requestId) return
@@ -88,7 +93,7 @@ export function useCatalog() {
         applyResult(null, loadError)
       },
     )
-  }, [applyResult])
+  }
 
 
   return { status, catalog, error, retry }

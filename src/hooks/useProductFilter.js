@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   ALL_CATEGORY,
@@ -20,28 +20,18 @@ const NO_CATEGORIES = []
 export function useProductFilter(catalog, status) {
   const [searchParams, setSearchParams] = useSearchParams()
 
-  // Categorías visibles del catálogo, con referencia estable entre renders.
-  const categories = useMemo(
-    () => catalog?.categories ?? NO_CATEGORIES,
-    [catalog],
-  )
+  const categories = catalog?.categories ?? NO_CATEGORIES
 
   // "Todos" siempre primero y después las categorías visibles ordenadas (RF-21).
-  const options = useMemo(() => buildFilterOptions(categories), [categories])
+  const options = buildFilterOptions(categories)
 
   // El parámetro puede repetirse: vale el primer valor (RF-23).
-  // Se serializa para tener una dependencia estable entre renders y para distinguir
-  // "sin parámetro" de "parámetro presente pero vacío" (RF-22).
-  const requestedKey = JSON.stringify(searchParams.getAll('categoria'))
+  // getAll distingue "sin parámetro" de "parámetro presente pero vacío" (RF-22).
+  const requestedParam = searchParams.getAll('categoria')
 
-  const requestedParam = useMemo(
-    () => JSON.parse(requestedKey),
-    [requestedKey],
-  )
-
-  const { activeCategory, shouldCleanParam } = useMemo(
-    () => resolveActiveCategory(requestedParam, categories),
-    [requestedParam, categories],
+  const { activeCategory, shouldCleanParam } = resolveActiveCategory(
+    requestedParam,
+    categories,
   )
 
   // Si el parámetro está vacío o pide una categoría inexistente, se elimina de la URL
@@ -56,27 +46,25 @@ export function useProductFilter(catalog, status) {
   }, [shouldCleanParam, status, searchParams, setSearchParams])
 
   // Cambia el filtro: "Todos" quita el parámetro y otra categoría guarda su nombre (RF-23).
-  const setCategory = useCallback(
-    (category) => {
-      const next = new URLSearchParams(searchParams)
-      if (category === ALL_CATEGORY) {
-        next.delete('categoria')
-      } else {
-        next.set('categoria', category)
-      }
-      setSearchParams(next, { replace: true })
-    },
-    [searchParams, setSearchParams],
-  )
+  const setCategory = (category) => {
+    const next = new URLSearchParams(searchParams)
+    if (category === ALL_CATEGORY) {
+      next.delete('categoria')
+    } else {
+      next.set('categoria', category)
+    }
+    setSearchParams(next, { replace: true })
+  }
 
   // Tarjetas visibles: todas con "Todos" o las de la categoría activa (RF-6).
-  const visibleCards = useMemo(() => {
-    const cards = catalog?.cards ?? []
-    if (activeCategory === ALL_CATEGORY) return cards
-    return cards.filter(
-      (card) => normalizeText(card.category) === normalizeText(activeCategory),
-    )
-  }, [catalog, activeCategory])
+  const cards = catalog?.cards ?? []
+  const visibleCards =
+    activeCategory === ALL_CATEGORY
+      ? cards
+      : cards.filter(
+          (card) =>
+            normalizeText(card.category) === normalizeText(activeCategory),
+        )
 
   return { options, activeCategory, setCategory, visibleCards }
 }

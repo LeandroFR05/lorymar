@@ -39,10 +39,11 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 - Alta de presentación: cadena síncrona `AddPresentation` → `AddVariety` → `ProductPublicationFlow` → `useProductPublication` → `productDraft`; cada salto tiene una razón (evento, estado de UI, dueño del borrador, lógica pura). Cuando llegue la persistencia, los dos últimos saltos pasan a async y `AddVariety` no debe resetear el borrador local hasta que el guardado resuelva.
 - Las tarjetas con acciones separadas deben evitar botones anidados: borrar una presentación no debe propagar el clic a la acción de editar.
 - Editar presentación: la tarjeta carga el ítem en el estado local de `AddVariety` (antes solo abría el editor y mostraba el último guardado) y `savePresentation` hace upsert por `id` (`updatePresentation` en `productDraft.js`) para no duplicar. `DraftItemCard` recibe `onEdit`, no el setter.
+- `useProductFilter` no necesita memoización manual. En `useCatalog`, `applyResult` conserva `useCallback` porque es dependencia del efecto de carga inicial; `retry` no necesita identidad estable.
 
 ## Próximos pasos
-- Spec del carrusel de categorías y vista de detalle.
-- Persistencia de borrador/publicación en `/admin` y flujo 2 de presentación directa.
+- Aprobar la spec 005 ya redactada y revisada: solo «Publicar producto» persistirá, con transacción para filas e imágenes en Storage; el borrador seguirá local. Luego redactar plan y tareas.
+- Spec del carrusel de categorías y vista de detalle; flujo 2 de presentación directa.
 - Implementar registro funcional en `/registro` y conectar `/login` con Supabase Auth.
 - Focus trap y retorno de foco al modal `AdminLogin`.
 - La cuenta de cliente de las pruebas queda a elección del usuario (borrable desde el dashboard); la del dueño se conserva.
