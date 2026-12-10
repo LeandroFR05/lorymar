@@ -134,6 +134,42 @@
   border-color: #3f7845;
 }
 
+/* Selectores con acceso directo al alta de una nueva opción. */
+.admin-form__select-control {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.admin-form__select-control select {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-form__add-option {
+  width: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1.5px solid #009d54;
+  border-radius: 7px;
+  background: #009d54;
+  color: #fff;
+  font: 400 1.6rem/1 var(--font-sans);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-form__add-option:hover {
+  border-color: #008347;
+  background: #008347;
+}
+
+.admin-form__add-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .admin-form__message {
   margin: 0;
   color: var(--green-dark);
@@ -315,4 +351,84 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
   margin-top: 0.25rem;
+}
+
+/* Alta de categorías y aromas en una ventana nativa, con foco y Escape gestionados por el navegador. */
+.name-dialog {
+  position: relative;
+  width: min(420px, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 2rem;
+  border: 0;
+  border-radius: 12px;
+  background: #f7fff7;
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.name-dialog::backdrop {
+  background: rgba(47, 42, 37, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.name-dialog__close {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.name-dialog__close:hover {
+  background: var(--sand);
+  color: var(--green-dark);
+}
+
+.name-dialog__close:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.name-dialog__title {
+  margin: 0;
+  padding-right: 2rem;
+  color: #171b17;
+  font-family: var(--font-sans);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.name-dialog__form {
+  margin-top: 1.5rem;
+}
+
+.name-dialog__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.name-dialog__cancel {
+  border-color: #858985;
+  background: transparent;
+  color: #3f4853;
+}
+
+.name-dialog__cancel:hover {
+  border-color: #858985;
+  background: #e7e9e7;
+}
+
+.name-dialog__cancel:disabled:hover {
+  border-color: #858985;
+  background: transparent;
 }

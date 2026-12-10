@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { getVarietyImage } from '../../utils/productDraft.js'
 import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
 import { ChevronIcon } from './FormIcons.jsx'
+import AddNameDialog from './AddNameDialog.jsx'
 
 
 
@@ -17,8 +18,9 @@ export default function AddProductForm({
   onSaveDraft,
   onPublish,
 }) {
-  const { categories, isLoading, error } = categoryData
+  const { categories, isLoading, error, addCategory } = categoryData
   const [areVarietiesOpen, setAreVarietiesOpen] = useState(true)
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false)
   const hasVarieties = product.varieties.length > 0
 
 
@@ -35,6 +37,11 @@ export default function AddProductForm({
 
   const handleEditVariety = (variety) => {
     onEditVariety({ ...variety }) // Actualiza la variedad en el estado global.
+  }
+
+  // La categoría recién creada queda seleccionada en el borrador actual.
+  const handleCategoryCreated = (category) => {
+    onChange('category', category.name)
   }
 
 
@@ -71,23 +78,35 @@ export default function AddProductForm({
 
         <div className="admin-form__field">
           <label htmlFor="product-category">Categoría</label>
-          <select
-            id="product-category"
-            name="category"
-            required
-            value={product.category}
-            disabled={isLoading}
-            onChange={handleChange}
-          >
-            <option value="" disabled>
-              {isLoading ? 'Cargando categorías…' : 'Seleccioná una categoría'}
-            </option>
-            {categories.map((category) => (
-              <option key={category.name} value={category.name}>
-                {category.name}
+          <div className="admin-form__select-control">
+            <select
+              id="product-category"
+              name="category"
+              required
+              value={product.category}
+              disabled={isLoading}
+              onChange={handleChange}
+            >
+              <option value="" disabled>
+                {isLoading ? 'Cargando categorías…' : 'Seleccioná una categoría'}
               </option>
-            ))}
-          </select>
+              {categories.map((category) => (
+                <option key={category.name} value={category.name}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="admin-form__add-option"
+              aria-label="Agregar categoría"
+              title="Agregar categoría"
+              disabled={isLoading}
+              onClick={() => setIsCategoryDialogOpen(true)}
+            >
+              +
+            </button>
+          </div>
           {/* Mensaje de error */}
           {error ? <p className="admin-form__message admin-form__message--error" role="alert">{error}</p> : null}
         </div>
@@ -154,6 +173,14 @@ export default function AddProductForm({
         {/* Mensaje de estado */}
         {message ? <p className="admin-form__message" role="status">{message}</p> : null}
       </form>
+
+      <AddNameDialog
+        itemType="category"
+        isOpen={isCategoryDialogOpen}
+        onClose={() => setIsCategoryDialogOpen(false)}
+        onCreate={addCategory}
+        onCreated={handleCategoryCreated}
+      />
     </section>
   )
 }

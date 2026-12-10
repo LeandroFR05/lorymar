@@ -20,6 +20,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 - Nuevos admins se crean desde el dashboard/SQL asignando el claim; nunca desde la web.
 - Alta `/admin`: el flujo 1 comparte un borrador local entre producto, variedad y presentación; la tarjeta de variedad usa la primera foto disponible. Publicar/guardar aún no persiste y la presentación directa espera el flujo 2.
 - `AddProductForm` usa inputs controlados por el borrador (un solo origen de verdad, sin commit en `blur`); el compilador se encarga de no re-renderizar los hijos, así que no hace falta `memo`/`useCallback` manual. Se descartó aislar inputs con estado local: duplicaba el estado, el `select` se rompió al cambiar la firma del handler compartido y Enter publicaba sin el último cambio.
+- Los botones «+» de categorías y aromas comparten `AddNameDialog` (`<dialog>` nativo): persisten en Supabase, ordenan la lista local y seleccionan lo creado sin recargar; validan vacíos y duplicados. El aroma es opcional y se carga al abrir una presentación.
 
 ## Aprendizajes y errores a evitar
 - Deuda: marca mezclada LoryMar/Raíz & Flor; falta `robots.txt`; input del newsletter sin `autocomplete`; falta fallback SPA en deploy.
@@ -44,6 +45,5 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 ## Próximos pasos
 - Aprobar la spec 005 ya redactada y revisada: solo «Publicar producto» persistirá, con transacción para filas e imágenes en Storage; el borrador seguirá local. Luego redactar plan y tareas.
 - Spec del carrusel de categorías y vista de detalle; flujo 2 de presentación directa.
-- Implementar registro funcional en `/registro` y conectar `/login` con Supabase Auth.
 - Focus trap y retorno de foco al modal `AdminLogin`.
 - La cuenta de cliente de las pruebas queda a elección del usuario (borrable desde el dashboard); la del dueño se conserva.
