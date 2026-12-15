@@ -27,6 +27,7 @@ export function pickRepresentativePresentation(presentations) {
       weight: Number(item.weight),
       unit: item.unit,
       tag: normalizeTag(item.tag),
+      ...(Array.isArray(item.pictures) ? { pictures: item.pictures } : {}),
     }))
 
   if (visible.length === 0) return null

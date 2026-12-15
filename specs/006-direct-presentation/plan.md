@@ -1,5 +1,5 @@
 # Plan — Spec 006: Alta de producto con presentación directa
-Estado: borrador, pendiente de aprobación.
+Estado: aprobado
 
 ## Condición inicial y corrección previa (T1)
 

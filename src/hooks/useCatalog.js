@@ -7,6 +7,11 @@ import { supabase } from '../utils/supabaseClient.js'
 const LOADING_STATUS = 'loading'
 const READY_STATUS = 'ready'
 const ERROR_STATUS = 'error'
+const IMAGE_BUCKET = 'product-images'
+
+function getPublicImageUrl(storagePath) {
+  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(storagePath).data.publicUrl
+}
 
 // Hook propio que lee el catálogo con una sola petición por página (RF-3, RNF-1).
 // El efecto no depende de la ruta: el reintento es la única excepción a "una sola petición".
@@ -43,7 +48,7 @@ export function useCatalog() {
         return
       }
 
-      setCatalog(buildCatalog(rows))
+      setCatalog(buildCatalog(rows, getPublicImageUrl))
       setError(null)
       setStatus(READY_STATUS)
     },

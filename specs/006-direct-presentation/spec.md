@@ -1,5 +1,5 @@
 # Spec 006 — Alta de producto con presentación directa (variedad por defecto)
-Estado: borrador
+Estado: implementada
 
 ## Contexto y objetivo
 Hoy el alta `/admin` exige crear una variedad con nombre para poder cargar presentaciones.

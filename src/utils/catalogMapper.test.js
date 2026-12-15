@@ -114,7 +114,8 @@ describe('catalogMapper', () => {
     assert.equal(result.cards.length, 9)
     assert.equal(result.categories.length, 4)
 
-    // Orden esperado de las 9 tarjetas por producto y variedad (RF-5, RF-7):
+    // Orden esperado de las 9 tarjetas por producto y variedad (RF-5, RF-7).
+    // Toda variedad con nombre lleva el sufijo, sea o no la única del producto:
     assert.deepEqual(
       result.cards.map((c) => ({ id: c.id, name: c.name, price: c.price, tag: c.tag })),
       [
@@ -122,11 +123,11 @@ describe('catalogMapper', () => {
         { id: 8, name: 'Aceite Capilar de Argán — Cabello grueso', price: 19900, tag: null },
         { id: 2, name: 'Champú Sólido de Romero — Cabello graso', price: 8900, tag: null },
         { id: 3, name: 'Champú Sólido de Romero — Cabello seco', price: 9500, tag: null },
-        { id: 4, name: 'Crema Hidratante de Aloe', price: 15900, tag: 'Nuevo' },
-        { id: 9, name: 'Difusor de Aromaterapia', price: 8500, tag: null },
-        { id: 5, name: 'Jabón de Avena y Miel', price: 4500, tag: null },
-        { id: 6, name: 'Manteca Corporal de Karité', price: 18500, tag: null },
-        { id: 1, name: 'Sérum de Rosa Mosqueta', price: 24900, tag: 'Más vendido' },
+        { id: 4, name: 'Crema Hidratante de Aloe — Única', price: 15900, tag: 'Nuevo' },
+        { id: 9, name: 'Difusor de Aromaterapia — Única', price: 8500, tag: null },
+        { id: 5, name: 'Jabón de Avena y Miel — Única', price: 4500, tag: null },
+        { id: 6, name: 'Manteca Corporal de Karité — Única', price: 18500, tag: null },
+        { id: 1, name: 'Sérum de Rosa Mosqueta — Única', price: 24900, tag: 'Más vendido' },
       ],
     )
 
@@ -147,18 +148,33 @@ describe('catalogMapper', () => {
     )
   })
 
-  it('entrega en cada tarjeta exactamente las 7 claves del contrato con image vacía y sin description (RF-15, RF-17)', () => {
+  it('entrega en cada tarjeta exactamente las 7 claves del contrato con image nula y sin description (RF-15, RF-17)', () => {
     const { cards } = buildCatalog(createDemoRows())
     const expectedKeys = ['category', 'color', 'id', 'image', 'name', 'price', 'tag']
 
     for (const card of cards) {
       assert.deepEqual(Object.keys(card).sort(), expectedKeys)
-      assert.equal(card.image, '')
+      assert.equal(card.image, null)
       assert.equal('description' in card, false)
     }
   })
 
-  it('usa solo el nombre del producto si queda una única variedad visible tras descartar otra dada de baja o sin presentaciones (RF-7)', () => {
+  it('convierte la ruta de Storage de la presentación representativa en URL para la tarjeta', () => {
+    const rows = createDemoRows()
+    rows[0].presentations[0].pictures = [
+      { id: 1, storage_path: 'publication/presentation/serum.jpg' },
+    ]
+    const resolveImageUrl = (storagePath) => `https://storage.example/${storagePath}`
+
+    const { cards } = buildCatalog(rows, resolveImageUrl)
+
+    assert.equal(
+      cards.find((card) => card.id === 1).image,
+      'https://storage.example/publication/presentation/serum.jpg',
+    )
+  })
+
+  it('descarta las variedades dadas de baja o sin presentaciones y conserva el nombre de la que queda visible (RF-7)', () => {
     const product = {
       id: 10,
       name: 'Champú Sólido de Romero',
@@ -191,7 +207,118 @@ describe('catalogMapper', () => {
 
     const { cards } = buildCatalog(rows)
     assert.equal(cards.length, 1)
-    assert.equal(cards[0].name, 'Champú Sólido de Romero')
+    // La única variedad visible conserva su nombre en el sufijo, aunque sea la única del producto.
+    assert.equal(cards[0].name, 'Champú Sólido de Romero — Cabello graso')
+  })
+
+  it('muestra solo el nombre del producto cuando la variedad no tiene nombre, sin dejar el guion suelto (RF-7, RF-9 de la spec 006)', () => {
+    const product = {
+      id: 10,
+      name: 'Repelente',
+      deleted_at: null,
+      categories: { id: 3, name: 'Cuerpo' },
+    }
+    const rows = [
+      {
+        // Variedad por defecto del alta con presentación directa: se persiste sin nombre.
+        id: 20,
+        name: '',
+        deleted_at: null,
+        products: product,
+        presentations: [{ id: 1, price: '1000.00', weight: '100.00', unit: 'g', tag: null, deleted_at: null }],
+      },
+      {
+        id: 21,
+        name: 'Con Lavender',
+        deleted_at: null,
+        products: product,
+        presentations: [{ id: 2, price: '2000.00', weight: '100.00', unit: 'g', tag: null, deleted_at: null }],
+      },
+    ]
+
+    const { cards } = buildCatalog(rows)
+    assert.equal(cards.length, 2)
+    // La variedad sin nombre no deja un guion largo colgando: solo el nombre del producto.
+    assert.equal(cards[0].name, 'Repelente')
+    assert.equal(cards[1].name, 'Repelente — Con Lavender')
+    // Ningún nombre termina con el separador.
+    for (const card of cards) {
+      assert.equal(card.name.trim().endsWith('—'), false)
+    }
+  })
+
+  it('trata como variedad sin nombre la que solo tiene espacios en blanco (RF-9 de la spec 006)', () => {
+    const product = {
+      id: 10,
+      name: 'Repelente',
+      deleted_at: null,
+      categories: { id: 3, name: 'Cuerpo' },
+    }
+    const rows = [
+      {
+        id: 20,
+        name: '   ',
+        deleted_at: null,
+        products: product,
+        presentations: [{ id: 1, price: '1000.00', weight: '100.00', unit: 'g', tag: null, deleted_at: null }],
+      },
+      {
+        id: 21,
+        name: 'Con Lavender',
+        deleted_at: null,
+        products: product,
+        presentations: [{ id: 2, price: '2000.00', weight: '100.00', unit: 'g', tag: null, deleted_at: null }],
+      },
+    ]
+
+    const { cards } = buildCatalog(rows)
+    assert.equal(cards.length, 2)
+    assert.equal(cards[0].name, 'Repelente')
+    assert.equal(cards[1].name, 'Repelente — Con Lavender')
+  })
+
+  it('muestra solo el nombre del producto cuando la única variedad visible no tiene nombre (RF-9 de la spec 006)', () => {
+    const rows = [
+      {
+        id: 20,
+        name: '',
+        deleted_at: null,
+        products: {
+          id: 10,
+          name: 'Repelente',
+          deleted_at: null,
+          categories: { id: 3, name: 'Cuerpo' },
+        },
+        presentations: [{ id: 1, price: '1000.00', weight: '100.00', unit: 'g', tag: null, deleted_at: null }],
+      },
+    ]
+
+    const { cards } = buildCatalog(rows)
+    assert.equal(cards.length, 1)
+    assert.equal(cards[0].name, 'Repelente')
+  })
+
+  it('muestra "Producto — Variedad" cuando la única variedad visible del producto sí tiene nombre', () => {
+    // Caso real del producto 58: una sola variedad visible llamada "Cabello graso".
+    // El sufijo no depende de cuántas variedades tenga el producto, solo de que la variedad tenga nombre.
+    const rows = [
+      {
+        id: 65,
+        name: 'Cabello graso',
+        deleted_at: null,
+        products: {
+          id: 58,
+          name: 'Shampoo',
+          deleted_at: null,
+          categories: { id: 2, name: 'Cabello' },
+        },
+        presentations: [{ id: 1, price: '2000.00', weight: '100.00', unit: 'g', tag: null, deleted_at: null }],
+      },
+    ]
+
+    const { cards } = buildCatalog(rows)
+    assert.equal(cards.length, 1)
+    assert.equal(cards[0].name, 'Shampoo — Cabello graso')
   })
 
   it('descarta variedades por baja propia (pasada o futura), cascada desde producto, sin presentaciones visibles o sin categoría (RF-35, RF-36)', () => {

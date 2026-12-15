@@ -29,10 +29,11 @@ describe('catalogQuery', () => {
       assert.ok(CATALOG_SELECT.includes('products ('))
       assert.ok(CATALOG_SELECT.includes('categories ('))
       assert.ok(CATALOG_SELECT.includes('presentations ('))
+      assert.ok(CATALOG_SELECT.includes('pictures (id, storage_path)'))
     })
 
     it('no pide columnas ni tablas que no usa la tarjeta (RF-17, RF-31)', () => {
-      for (const forbidden of ['description', 'stock', 'pictures', 'aromas']) {
+      for (const forbidden of ['description', 'stock', 'aromas']) {
         assert.equal(
           CATALOG_SELECT.includes(forbidden),
           false,

@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { createEmptyPresentation } from '../../utils/productDraft.js'
 import AddPresentation from './AddPresentation.jsx'
-import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
-import { ChevronIcon } from './FormIcons.jsx'
 import PresentationCards from './PresentationCards.jsx'
 
 
@@ -21,8 +19,6 @@ export default function AddVariety({
 
   // Variables de estado
   const isDirectMode = variety.isDefault === true // El modo se deriva de la marca local de la variedad.
-  // El flujo remonta este componente con una key por presentación objetivo: así el editor
-  // arranca con la presentación elegida y no con el estado local de un alta anterior.
   const [presentation, setPresentation] = useState(() => (
     isDirectMode && initialPresentation ? initialPresentation : createEmptyPresentation()
   ))

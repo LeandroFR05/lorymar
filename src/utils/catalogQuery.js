@@ -2,12 +2,12 @@
 // La raíz es `varieties`: cada fila es una variedad (una tarjeta) y trae su producto,
 // la categoría del producto y sus presentaciones. Solo se piden columnas que las
 // políticas RLS permiten leer y que la tarjeta usa: nada de descripción, stock,
-// imágenes ni aromas (RF-17, RF-31).
+// ni aromas; de las imágenes solo se lee la ruta de Storage (RF-17, RF-31).
 
 export const CATALOG_SELECT = [
   'id, name, deleted_at',
   'products (id, name, deleted_at, categories (id, name))',
-  'presentations (id, price, weight, unit, tag, deleted_at)',
+  'presentations (id, price, weight, unit, tag, deleted_at, pictures (id, storage_path))',
 ].join(', ')
 
 // Lee el catálogo completo con una sola petición y devuelve las filas recibidas.

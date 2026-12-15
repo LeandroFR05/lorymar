@@ -30,6 +30,23 @@ describe('representativePresentation', () => {
     })
   })
 
+  it('conserva las imágenes de la presentación elegida', () => {
+    const pictures = [{ id: 8, storage_path: 'publication/presentation/soap.jpg' }]
+    const rep = pickRepresentativePresentation([
+      {
+        id: 10,
+        price: '8900.00',
+        weight: '100.00',
+        unit: 'g',
+        tag: null,
+        deleted_at: null,
+        pictures,
+      },
+    ])
+
+    assert.equal(rep.pictures, pictures)
+  })
+
   it('cuando hay una presentación con precio cero y otra con precio mayor que cero, elige la mayor que cero', () => {
     const rep = pickRepresentativePresentation([
       { id: 1, price: '24900.00', weight: '30.00', unit: 'ml', tag: 'Más vendido', deleted_at: null },

@@ -4,7 +4,8 @@ import { pickRepresentativePresentation } from './representativePresentation.js'
 import { compareNames } from './text.js'
 
 // Construcción del catálogo público (tarjetas, categorías visibles e indicador de catálogo incompleto) (RF-4 a RF-12, RF-17, RF-35, RF-36).
-export function buildCatalog(rows) {
+// El resolver convierte las rutas de Storage en URLs públicas sin acoplar el mapper al cliente Supabase.
+export function buildCatalog(rows, getPublicImageUrl) {
   const safeRows = Array.isArray(rows) ? rows : []
   const incomplete = isCatalogIncomplete(safeRows)
 
@@ -33,15 +34,6 @@ export function buildCatalog(rows) {
     })
   }
 
-  // Cuenta cuántas variedades visibles tiene cada producto para decidir si el nombre lleva "Producto — Variedad" (RF-7).
-  const varietiesPerProduct = new Map()
-  for (const entry of visibleEntries) {
-    varietiesPerProduct.set(
-      entry.productId,
-      (varietiesPerProduct.get(entry.productId) ?? 0) + 1,
-    )
-  }
-
   // Ordena los pares producto-variedad por nombre de producto, nombre de variedad e id de variedad ascendente (RF-5).
   const sortedEntries = [...visibleEntries].sort((a, b) => {
     const byProduct = compareNames(a.productName, b.productName)
@@ -58,11 +50,18 @@ export function buildCatalog(rows) {
   const categoriesMap = new Map()
 
   for (const entry of sortedEntries) {
-    const hasMultipleVarieties = (varietiesPerProduct.get(entry.productId) ?? 0) > 1
-    const cardName = hasMultipleVarieties
+    // El nombre lleva "Producto — Variedad" siempre que la variedad tenga nombre, sea o no la única
+    // del producto. Solo la variedad por defecto del alta con presentación directa se persiste sin
+    // nombre: en ese caso la tarjeta muestra únicamente el nombre del producto (RF-9 de la spec 006).
+    const hasVarietyName = entry.varietyName.trim().length > 0
+    const cardName = hasVarietyName
       ? `${entry.productName} — ${entry.varietyName}`
       : entry.productName
     const color = getCategoryColor(entry.categoryName)
+
+    // Obtenemos la primera imagen de la presentación representativa.
+    const storagePath = entry.representative.pictures?.[0]?.storage_path
+    const image = storagePath ? getPublicImageUrl(storagePath) : null
 
     const card = {
       id: entry.varietyId,
@@ -70,7 +69,7 @@ export function buildCatalog(rows) {
       category: entry.categoryName,
       price: entry.representative.price,
       color,
-      image: '',
+      image,
       tag: entry.representative.tag,
     }
 
