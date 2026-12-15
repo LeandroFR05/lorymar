@@ -1,5 +1,5 @@
 # Spec 005 — Publicación de productos desde el panel
-Estado: aprobada
+Estado: implementada
 
 ## Contexto y objetivo
 

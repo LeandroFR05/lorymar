@@ -3,12 +3,15 @@ import { createEmptyPresentation } from '../../utils/productDraft.js'
 import AddPresentation from './AddPresentation.jsx'
 import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
 import { ChevronIcon } from './FormIcons.jsx'
+import PresentationCards from './PresentationCards.jsx'
 
 
 
 // Alta de una variedad: alterna entre editar una presentación y ver las ya guardadas.
+// En el flujo directo (variedad por defecto) muestra únicamente el editor de presentación.
 export default function AddVariety({
   variety,
+  initialPresentation,
   onChange,
   onSavePresentation,
   onDeletePresentation,
@@ -17,7 +20,12 @@ export default function AddVariety({
 }) {
 
   // Variables de estado
-  const [presentation, setPresentation] = useState(createEmptyPresentation) // La variedad en el estado global, contiene a todas las presentaciones.
+  const isDirectMode = variety.isDefault === true // El modo se deriva de la marca local de la variedad.
+  // El flujo remonta este componente con una key por presentación objetivo: así el editor
+  // arranca con la presentación elegida y no con el estado local de un alta anterior.
+  const [presentation, setPresentation] = useState(() => (
+    isDirectMode && initialPresentation ? initialPresentation : createEmptyPresentation()
+  ))
   const [isPresentationEditing, setIsPresentationEditing] = useState(false)
   const [arePresentationsOpen, setArePresentationsOpen] = useState(true)
   const formId = `variety-form-${variety.id}`
@@ -35,6 +43,11 @@ export default function AddVariety({
     setIsPresentationEditing(false) // Ya no estamos editando, por lo tanto es false.
     setArePresentationsOpen(true) // Se abre la lista de presentaciones para que se vea la recién agregada.
     setPresentation(createEmptyPresentation())
+  }
+
+  // En modo directo el hook consolida la presentación y vuelve al formulario de producto.
+  const handleSaveDirectPresentation = () => {
+    onSavePresentation(presentation)
   }
 
   const handleAddPresentation = () => {
@@ -65,7 +78,22 @@ export default function AddVariety({
   }
 
 
-  
+
+  // Modo directo: sin datos ni botones de variedad; «Volver atrás» siempre cancela (RF-11).
+  if (isDirectMode) {
+    return (
+      <section className="publication-form">
+        <AddPresentation
+          presentation={presentation}
+          onChange={updatePresentation}
+          onSave={handleSaveDirectPresentation}
+          onBack={onBack}
+        />
+      </section>
+    )
+  }
+
+
   return (
     <section aria-labelledby="add-variety-title" className="publication-form">
       <h3 id="add-variety-title" className="publication-form__title">Variedad</h3>
@@ -77,7 +105,6 @@ export default function AddVariety({
             id="variety-name"
             name="name"
             type="text"
-            required
             value={variety.name}
             onChange={(event) => onChange('name', event.target.value)}
           />
@@ -89,7 +116,6 @@ export default function AddVariety({
             id="variety-description"
             name="description"
             rows="3"
-            required
             value={variety.description}
             onChange={(event) => onChange('description', event.target.value)}
           />
@@ -106,36 +132,16 @@ export default function AddVariety({
         />
       ) : (
         // Muestra las presentaciones guardadas y un botón para agregar otra.
+        
         <div className="admin-form">
-          <section className="publication-form__section" aria-label="Presentaciones de la variedad">
-            <button
-              type="button"
-              className="publication-form__section-toggle"
-              aria-expanded={arePresentationsOpen}
-              aria-controls="presentation-list"
-              onClick={() => setArePresentationsOpen((isOpen) => !isOpen)}
-            >
-              <span>Presentaciones</span>
-              <ChevronIcon />
-            </button>
-
-            {arePresentationsOpen ? (
-              <div className="publication-form__collection" id="presentation-list">
-                {/* Se recorre cada presentación */}
-                {variety.presentations.map((item) => (
-                  <DraftItemCard
-                    key={item.id}
-                    title={item.description}
-                    image={item.image}
-                    deleteLabel={`Eliminar presentación ${item.description}`}
-                    onEdit={() => handleEditPresentation(item)} // Podemos editar cada presentación.
-                    onDelete={() => onDeletePresentation(item.id)}
-                  />
-                ))}
-                <AddItemCard label="Agregar presentación" onClick={handleAddPresentation} />
-              </div>
-            ) : null}
-          </section>
+          <PresentationCards
+            variety={variety}
+            areCardsOpen={arePresentationsOpen}
+            setAreCardsOpen={setArePresentationsOpen}
+            onEditPresentation={handleEditPresentation}
+            onDeletePresentation={onDeletePresentation}
+            onAddPresentation={handleAddPresentation}
+          />
 
           <div className="publication-form__actions">
             <button type="button" className="btn-operation btn-operation--back" onClick={handleBack}>

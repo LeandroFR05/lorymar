@@ -2,48 +2,38 @@
 Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 
 ## Estado actual
-- Landing v1: Hero, Values, ProductGrid, About, Testimonials, Newsletter, Footer; el catálogo público lee de Supabase (rol anónimo) en una sola petición.
-- Specs 001–003 implementadas. Datos demo: 4 categorías, 3 aromas, 7 productos, 9 variedades, 11 presentaciones, 2 imágenes.
-- La lectura pública cubre las 6 tablas del catálogo: la 003 abrió aromas (completos) e imágenes (solo de presentaciones visibles) a anónimo y cliente.
-- Roles en Supabase Auth sin tablas de usuarios: el claim `role` de `app_metadata` distingue admin (`admin`) de cliente (ausencia del claim); registro abierto.
-- 18 políticas RLS: las 4 de la 002 (`to anon`) + 14 de la 003 (2 anon, 6 espejo del cliente, 6 `*_admin_all`); el admin CRUDea las 6 tablas y el cliente no escribe nada.
-- Stack: Vite + React 19 + React Router 8 + JS puro. Estilos en `src/styles/`.
+- Landing v1 (Hero, Values, ProductGrid, About, Testimonials, Newsletter, Footer): el catálogo público lee de Supabase con rol anónimo en una sola petición.
+- Specs 001–005 implementadas y cerradas. Spec 006 (alta con presentación directa) implementada: T1–T9 verificadas; T10 quedó SIN sesión admin, no verificada.
+- Base (verificado el 14/12/2026): 5 categorías, 10 productos, 12 variedades, 14 presentaciones, 4 imágenes; aromas: 3 (dato previo, sin reverificar). No hay productos con variedad por defecto (nombre vacío).
+- Roles en Supabase Auth sin tablas de usuarios: el claim `role` de `app_metadata` distingue admin (`admin`) de cliente (ausencia); registro abierto. 18 políticas RLS: el admin CRUDea las 6 tablas y el cliente no escribe.
+- Stack: Vite + React 19 + React Router 8 + JS puro. Estilos en `src/styles/`. Tests de lógica con `node --test` (156 verdes).
 
 ## Decisiones (y por qué)
-- Router con `BrowserRouter`, `lazy()` + `Suspense` en páginas.
-- Filtro sincronizado con URL (`?categoria=...`) usando `replace: true`.
-- Sin Zustand: no hay estado global compartido.
-- Lógica fuera de componentes: `utils/` + `hooks/` + tests con `node --test`.
-- Clave pública Supabase en frontend (excepción aprobada al principio 5); `service_role` prohibido.
-- `CURRENT_YEAR` calculado al cargar el módulo, sin `Date` en render.
-- Rol por claim de `app_metadata` (003, decisión del usuario): cero tablas nuevas; cambiar el rol surte efecto al refrescar la sesión (token nuevo), no en la consulta siguiente.
-- Nuevos admins se crean desde el dashboard/SQL asignando el claim; nunca desde la web.
-- Alta `/admin`: el flujo 1 comparte un borrador local entre producto, variedad y presentación; la tarjeta de variedad usa la primera foto disponible. Publicar/guardar aún no persiste y la presentación directa espera el flujo 2.
-- `AddProductForm` usa inputs controlados por el borrador (un solo origen de verdad, sin commit en `blur`); el compilador se encarga de no re-renderizar los hijos, así que no hace falta `memo`/`useCallback` manual. Se descartó aislar inputs con estado local: duplicaba el estado, el `select` se rompió al cambiar la firma del handler compartido y Enter publicaba sin el último cambio.
-- Los botones «+» de categorías y aromas comparten `AddNameDialog` (`<dialog>` nativo): persisten en Supabase, ordenan la lista local y seleccionan lo creado sin recargar; validan vacíos y duplicados. El aroma es opcional y se carga al abrir una presentación.
+- Router con `BrowserRouter`, `lazy()` + `Suspense`; filtro sincronizado con la URL (`?categoria=...`, `replace: true`). Sin Zustand: no hay estado global compartido.
+- Lógica fuera de componentes: `utils/` + `hooks/` + tests con `node --test`. Clave pública de Supabase en el frontend (excepción aprobada al principio 5); `service_role` prohibido.
+- Rol por claim de `app_metadata` (003): cero tablas nuevas; el cambio de rol surte efecto al refrescar la sesión. Los admins se crean desde el dashboard/SQL, nunca desde la web.
+- Publicación (005): `publishProductAggregate` valida → sube imágenes a Storage → una sola RPC `publish_product` (SECURITY INVOKER, `search_path` vacío). «Guardar como borrador» sigue siendo solo memoria.
+- Bucket `product-images` público con una sola política de INSERT para `authenticated` con claim `admin`. Imágenes antes de la RPC: si una subida falla no se llama a la RPC.
+- `useProductPublication` publica con guarda doble (`useRef` + `isPublishing`) y captura el borrador antes del primer `await`.
+- 006: la variedad por defecto se persiste con `name = ''` y `description` nula (no hay dato real que inventar); la marca local `isDefault` no viaja al payload. El índice único `(product_id, lower(btrim(name)))` ya impide dos por producto: no se creó índice ni permisos nuevos.
+- 006: la transición completa vive en `productDraft.js` (`savePresentationToDraft`, `getOrCreateDefaultVariety`, `upsertVariety`, `removeDirectPresentation`) y el hook solo despacha su resultado; así el test cubre la misma función que usa la UI.
+- 006: `validatePublicationDraft` exime nombre y descripción solo cuando la variedad por defecto es la única; un borrador mixto usa la rama normal y exige ambos campos. Frontend público sin cambios (RF-9 ya funcionaba).
+- 006: migración `20261214190949_direct_presentation.sql` aplicada en el Supabase remoto del proyecto: quita `varieties_name_not_blank` y reemplaza `publish_product`. Verificada en base con transacción y rollback (publicación normal y directa, rechazo de la segunda variedad vacía con 23505, sin filas residuales).
 
 ## Aprendizajes y errores a evitar
+- No encadenar `setActiveVariety` + `saveVariety` leyendo el estado después de despachar: el cierre obsoleto perdía la presentación (causa del bug de la 006). Calcular el estado derivado antes de despachar.
+- `publishProductAggregate` no ejecutaba `validatePublicationDraft` (regresión de la 005, corregida en T1): la orquestación debe validar aunque el hook ya lo haga.
+- `apply_migration` registra la versión del momento de aplicación, que puede diferir del nombre del archivo: renombrar el archivo a la versión registrada para que una sincronización no lo reaplique.
+- Los tests del caso mixto no pueden fallar en rojo previo (el código viejo rechaza todo borrador sin nombre): son guardas contra una exención indebida, no pruebas del cambio.
+- En el editor directo, `AddVariety` se remonta con una `key` por presentación objetivo (`variedad-nueva` / `variedad-presentación`): evita un efecto de sincronización que pise lo escrito.
+- Verificar en base sin dejar rastro: `begin; … rollback;` y capturar los errores de la RPC con `exception when others` hacia una tabla temporal (los `RAISE NOTICE` no llegan por la herramienta).
+- `useSearchParams`: `getAll('categoria')` devuelve `['']` con `?categoria=`; hay que distinguirlo de `[]`. `supabase-js` reintenta solo GET; desactivado con `db: { retry: false }`.
+- PG 17: `pg_policies` expone el WITH CHECK como `with_check`. `has_table_privilege` puede dar `true` y la barrera real es RLS: probar el INSERT de verdad.
+- GoTrue: `example.*` rechazado; el signup duplicado no actualiza la contraseña; confirmación de correo activa y cuota horaria baja (429).
+- El servidor de desarrollo en `localhost:5173` suele quedar corriendo de sesiones anteriores: al levantar otro, Vite usa 5174.
 - Deuda: marca mezclada LoryMar/Raíz & Flor; falta `robots.txt`; input del newsletter sin `autocomplete`; falta fallback SPA en deploy.
-- Login del panel provisional e inseguro (`sessionStorage`, credenciales demo en el cliente) y formulario `/admin` sin persistir: la 003 dejó la base lista, el frontend va en specs futuras.
-- Nueva página `/login` con formulario de correo y contraseña, estilos propios y link a `/registro`.
-- Autenticación con Supabase Auth: login con rol (`app_metadata.role === 'admin'`); admin redirige a `/admin` con sesión persistente, cliente a `/`.
-- `supabaseClient.js` mantiene la sesión persistente. Se usa un único cliente para evitar conflictos entre instancias de GoTrue.
-- Nuevo hook `useAuth` centraliza sesión, rol y logout; `useAdminSession` lo usa internamente.
-- Logout disponible en el menú desplegable del navbar y en el panel de administración.
-- Vista de detalle y carrusel de categorías pendientes; el Hero sigue con `src/data/products.js` (ya no alimenta la grilla).
-- `useSearchParams`: `getAll('categoria')` devuelve `['']` con `?categoria=`; hay que distinguirlo de `[]`.
-- Carrusel del Hero: respeta `prefers-reduced-motion` y se pausa en hover/focus.
-- `supabase-js` reintenta solo GET (máx. 3, backoff) por defecto; desactivado con `db: { retry: false }` (RF-3 y RF-28 de la 002).
-- GoTrue: `example.*` rechazado por la validación de correos; el signup duplicado NO actualiza la contraseña (respuesta señuelo 200 con UUID falso); confirmación de correo activa y cuota horaria muy baja → 429 en pruebas.
-- PG 17: la vista `pg_policies` expone el WITH CHECK como `with_check`, no `with_qual`.
-- `useAdminSession` registra el listener una sola vez; ambos caminos async verifican `mounted` y cierran `isLoading`, evitando capturar estado obsoleto.
-- Alta de presentación: cadena síncrona `AddPresentation` → `AddVariety` → `ProductPublicationFlow` → `useProductPublication` → `productDraft`; cada salto tiene una razón (evento, estado de UI, dueño del borrador, lógica pura). Cuando llegue la persistencia, los dos últimos saltos pasan a async y `AddVariety` no debe resetear el borrador local hasta que el guardado resuelva.
-- Las tarjetas con acciones separadas deben evitar botones anidados: borrar una presentación no debe propagar el clic a la acción de editar.
-- Editar presentación: la tarjeta carga el ítem en el estado local de `AddVariety` (antes solo abría el editor y mostraba el último guardado) y `savePresentation` hace upsert por `id` (`updatePresentation` en `productDraft.js`) para no duplicar. `DraftItemCard` recibe `onEdit`, no el setter.
-- `useProductFilter` no necesita memoización manual. En `useCatalog`, `applyResult` conserva `useCallback` porque es dependencia del efecto de carga inicial; `retry` no necesita identidad estable.
 
 ## Próximos pasos
-- Aprobar la spec 005 ya redactada y revisada: solo «Publicar producto» persistirá, con transacción para filas e imágenes en Storage; el borrador seguirá local. Luego redactar plan y tareas.
-- Spec del carrusel de categorías y vista de detalle; flujo 2 de presentación directa.
-- Focus trap y retorno de foco al modal `AdminLogin`.
+- Validación manual de la 006 desde `/admin` con sesión admin real (pendiente por falta de credenciales): primera y segunda presentación, edición sin duplicados, las tres cancelaciones, borrado parcial y total, publicación persistida y tarjeta pública. Sin esa sesión, T10 no se marca como verificada.
+- Pendientes previos: vista de detalle y carrusel de categorías (el Hero sigue con `src/data/products.js`); focus trap y retorno de foco del modal de login.
 - La cuenta de cliente de las pruebas queda a elección del usuario (borrable desde el dashboard); la del dueño se conserva.

@@ -1,5 +1,5 @@
 # Plan — Spec 005: Publicación de productos
-Estado: aprobado
+Estado: implementado
 
 ## Archivos y responsabilidades
 

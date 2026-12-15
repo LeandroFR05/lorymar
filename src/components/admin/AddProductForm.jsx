@@ -3,6 +3,7 @@ import { getVarietyImage } from '../../utils/productDraft.js'
 import { AddItemCard, DraftItemCard } from './DraftCards.jsx'
 import { ChevronIcon } from './FormIcons.jsx'
 import AddNameDialog from './AddNameDialog.jsx'
+import PresentationCards from './PresentationCards.jsx'
 
 
 
@@ -11,18 +12,27 @@ export default function AddProductForm({
   product,
   categoryData,
   message,
+  isPublishing = false,
   onChange,
   onAddVariety,
+  onAddPresentation,
+  onEditPresentation,
+  onDeletePresentation,
   onEditVariety,
   onDeleteVariety,
   onSaveDraft,
   onPublish,
 }) {
   const { categories, isLoading, error, addCategory } = categoryData
-  const [areVarietiesOpen, setAreVarietiesOpen] = useState(true)
+  const [areCardsOpen, setAreCardsOpen] = useState(true)
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false)
   const hasVarieties = product.varieties.length > 0
+  // Rama directa: la única variedad por defecto muestra sus presentaciones, no una tarjeta de variedad.
+  const directVariety = product.varieties.length === 1 && product.varieties[0]?.isDefault === true
+    ? product.varieties[0]
+    : null
 
+  
 
   // Todos los campos comparten este handler.
   const handleChange = (event) => {
@@ -114,42 +124,58 @@ export default function AddProductForm({
         {/* Sección que aparece cuando tenemos variedades */}
         {hasVarieties ? (
           <>
-            <section className="publication-form__section" aria-label="Variedades del producto">
-              <button
-                type="button"
-                className="publication-form__section-toggle"
-                aria-expanded={areVarietiesOpen}
-                aria-controls="variety-list"
-                onClick={() => setAreVarietiesOpen((isOpen) => !isOpen)}
-              >
-                <span>Variedades</span>
-                <ChevronIcon />
-              </button>
-
-              {areVarietiesOpen ? (
-                <div className="publication-form__collection" id="variety-list">
-                  {product.varieties.map((variety) => (
-                    <DraftItemCard
-                      key={variety.id}
-                      title={variety.name}
-                      image={getVarietyImage(variety)}
-                      deleteLabel={`Eliminar variedad ${variety.name}`}
-                      onEdit={() => handleEditVariety(variety)} // Podemos editar cada variedad.
-                      onDelete={() => onDeleteVariety(variety.id)}
-                    />
-                  ))}
-                  <AddItemCard label="Agregar variedad" onClick={onAddVariety} />
-                </div>
-              ) : null}
-            </section>
+            {directVariety ? (
+              // Rama directa: listado de presentaciones de la variedad por defecto única.
+              <PresentationCards
+                areCardsOpen={areCardsOpen}
+                setAreCardsOpen={setAreCardsOpen}
+                variety={directVariety}
+                onEditPresentation={onEditPresentation}
+                onDeletePresentation={onDeletePresentation}
+                onAddPresentation={onAddPresentation}
+              />
+            ) : (
+              <section className="publication-form__section" aria-label="Variedades del producto">
+                <button
+                  type="button"
+                  className="publication-form__section-toggle"
+                  aria-expanded={areCardsOpen}
+                  aria-controls="variety-list"
+                  onClick={() => setAreCardsOpen((isOpen) => !isOpen)}
+                >
+                  <span>Variedades</span>
+                  <ChevronIcon />
+                </button>
+              
+                {areCardsOpen ? (
+                  <div className="publication-form__collection" id="variety-list">
+                    {product.varieties.map((variety) => (
+                      <DraftItemCard
+                        key={variety.id}
+                        title={variety.name}
+                        image={getVarietyImage(variety)}
+                        deleteLabel={`Eliminar variedad ${variety.name}`}
+                        onEdit={() => handleEditVariety(variety)} // Podemos editar cada variedad.
+                        onDelete={() => onDeleteVariety(variety.id)}
+                      />
+                    ))}
+                    <AddItemCard label="Agregar variedad" onClick={onAddVariety} />
+                  </div>
+                ) : null}
+              </section>
+            )}
 
             {/* Publicar el producto en el catálogo o guardarlo como borrador */}
             <div className="publication-form__actions">
               <button type="button" className="btn-operation btn-operation--draft" onClick={onSaveDraft}>
                 Guardar como borrador
               </button>
-              <button type="submit" className="btn-operation btn-operation--publish">
-                Publicar producto
+              <button
+                type="submit"
+                className="btn-operation btn-operation--publish"
+                disabled={isPublishing}
+              >
+                {isPublishing ? 'Publicando…' : 'Publicar producto'}
               </button>
             </div>
           </>
@@ -162,8 +188,7 @@ export default function AddProductForm({
             <button
               type="button"
               className="btn-operation"
-              disabled
-              title="Este recorrido se implementará con el flujo de presentación directa"
+              onClick={onAddPresentation}
             >
               + Agregar presentación
             </button>
