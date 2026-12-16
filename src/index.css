@@ -1,4 +1,8 @@
-/* Punto de entrada de estilos. El orden es parte de la cascada: variables → base → botones → secciones → responsive. */
+/* Punto de entrada de estilos. El orden es parte de la cascada: tailwind → shadcn → variables → base → botones → secciones → responsive.
+   Tailwind va primero: su preflight/reset vive en capas (@layer), así que los estilos propios (sin capa) siempre ganan.
+   El tema de shadcn va antes de variables.css para que, si coincide un nombre de variable, gane el proyecto. */
+@import 'tailwindcss';
+@import './styles/shadcn.css';
 @import './styles/variables.css';
 @import './styles/base.css';
 @import './styles/buttons.css';
