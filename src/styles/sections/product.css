@@ -1,0 +1,18 @@
+/* Página de detalle del producto: primer paso, con retorno al catálogo y nombre.
+   Los estados de carga, error y vacío reutilizan las cajas de catalog.css. */
+.product-page__back {
+  display: inline-block;
+  margin-bottom: 2rem;
+  color: var(--muted);
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.product-page__back:hover {
+  color: var(--terracotta);
+}
+
+.product-page__name {
+  max-width: 760px;
+  margin-bottom: 0;
+}

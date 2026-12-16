@@ -33,7 +33,9 @@ describe('catalogQuery', () => {
     })
 
     it('no pide columnas ni tablas que no usa la tarjeta (RF-17, RF-31)', () => {
-      for (const forbidden of ['description', 'stock', 'aromas']) {
+      // weight y unit tampoco se piden desde el 16/12: la tarjeta solo muestra precio y
+      // el desempate a igual precio de la representativa queda librado al orden de las filas.
+      for (const forbidden of ['description', 'stock', 'aromas', 'weight', 'unit']) {
         assert.equal(
           CATALOG_SELECT.includes(forbidden),
           false,

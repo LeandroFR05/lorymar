@@ -7,7 +7,7 @@
 export const CATALOG_SELECT = [
   'id, name, deleted_at',
   'products (id, name, deleted_at, categories (id, name))',
-  'presentations (id, price, weight, unit, tag, deleted_at, pictures (id, storage_path))',
+  'presentations (id, price, tag, deleted_at, pictures (id, storage_path))',
 ].join(', ')
 
 // Lee el catálogo completo con una sola petición y devuelve las filas recibidas.

@@ -35,6 +35,7 @@
 .card {
   display: flex;
   flex-direction: column;
+  position: relative; /* base del enlace estirado que cubre toda la tarjeta */
   animation: fadeUp 0.4s ease both;
 }
 
@@ -93,6 +94,30 @@
 
 .card__body h3 {
   margin-bottom: 0.4rem;
+}
+
+/* El título enlaza a la página del producto y su ::after cubre toda la tarjeta:
+   el clic navega desde cualquier zona (patrón "stretched link"). El botón
+   "Comprar" se eleva por encima para conservar su comportamiento deshabilitado. */
+.card__link {
+  color: inherit;
+}
+
+.card__link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--terracotta);
+  text-underline-offset: 4px;
+}
+
+.card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.card__footer .btn {
+  position: relative;
+  z-index: 1;
 }
 
 .card__footer {

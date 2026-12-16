@@ -107,27 +107,29 @@ function createDemoRows() {
 
 // Pruebas para el mapeo de variedades a tarjetas y categorías del catálogo público (RF-5 a RF-12, RF-17, RF-35, RF-36).
 describe('catalogMapper', () => {
-  it('mapea los datos sintéticos equivalentes al demo en 9 tarjetas ordenadas y 4 categorías visibles', () => {
+  it('mapea los datos sintéticos equivalentes al demo en 9 tarjetas en el orden de las filas y 4 categorías visibles', () => {
     const result = buildCatalog(createDemoRows())
 
     assert.equal(result.incomplete, false)
     assert.equal(result.cards.length, 9)
     assert.equal(result.categories.length, 4)
 
-    // Orden esperado de las 9 tarjetas por producto y variedad (RF-5, RF-7).
-    // Toda variedad con nombre lleva el sufijo, sea o no la única del producto:
+    // Orden esperado: el de las filas recibidas (desde el 16/12 el catálogo no reordena
+    // las tarjetas; la spec 002 RF-5 queda pendiente de actualización). Toda variedad con
+    // nombre lleva el sufijo. productId documenta a qué producto pertenece cada tarjeta:
+    // dos variedades del mismo producto comparten productId (7 y 8 → producto 6).
     assert.deepEqual(
-      result.cards.map((c) => ({ id: c.id, name: c.name, price: c.price, tag: c.tag })),
+      result.cards.map((c) => ({ id: c.id, productId: c.productId, name: c.name, price: c.price, tag: c.tag })),
       [
-        { id: 7, name: 'Aceite Capilar de Argán — Cabello fino', price: 12900, tag: null },
-        { id: 8, name: 'Aceite Capilar de Argán — Cabello grueso', price: 19900, tag: null },
-        { id: 2, name: 'Champú Sólido de Romero — Cabello graso', price: 8900, tag: null },
-        { id: 3, name: 'Champú Sólido de Romero — Cabello seco', price: 9500, tag: null },
-        { id: 4, name: 'Crema Hidratante de Aloe — Única', price: 15900, tag: 'Nuevo' },
-        { id: 9, name: 'Difusor de Aromaterapia — Única', price: 8500, tag: null },
-        { id: 5, name: 'Jabón de Avena y Miel — Única', price: 4500, tag: null },
-        { id: 6, name: 'Manteca Corporal de Karité — Única', price: 18500, tag: null },
-        { id: 1, name: 'Sérum de Rosa Mosqueta — Única', price: 24900, tag: 'Más vendido' },
+        { id: 1, productId: 1, name: 'Sérum de Rosa Mosqueta — Única', price: 24900, tag: 'Más vendido' },
+        { id: 2, productId: 2, name: 'Champú Sólido de Romero — Cabello graso', price: 8900, tag: null },
+        { id: 3, productId: 2, name: 'Champú Sólido de Romero — Cabello seco', price: 9500, tag: null },
+        { id: 4, productId: 3, name: 'Crema Hidratante de Aloe — Única', price: 15900, tag: 'Nuevo' },
+        { id: 5, productId: 4, name: 'Jabón de Avena y Miel — Única', price: 4500, tag: null },
+        { id: 6, productId: 5, name: 'Manteca Corporal de Karité — Única', price: 18500, tag: null },
+        { id: 7, productId: 6, name: 'Aceite Capilar de Argán — Cabello fino', price: 12900, tag: null },
+        { id: 8, productId: 6, name: 'Aceite Capilar de Argán — Cabello grueso', price: 19900, tag: null },
+        { id: 9, productId: 7, name: 'Difusor de Aromaterapia — Única', price: 8500, tag: null },
       ],
     )
 
@@ -148,9 +150,9 @@ describe('catalogMapper', () => {
     )
   })
 
-  it('entrega en cada tarjeta exactamente las 7 claves del contrato con image nula y sin description (RF-15, RF-17)', () => {
+  it('entrega en cada tarjeta exactamente las 8 claves del contrato con image nula y sin description (RF-15, RF-17)', () => {
     const { cards } = buildCatalog(createDemoRows())
-    const expectedKeys = ['category', 'color', 'id', 'image', 'name', 'price', 'tag']
+    const expectedKeys = ['category', 'color', 'id', 'image', 'name', 'price', 'productId', 'tag']
 
     for (const card of cards) {
       assert.deepEqual(Object.keys(card).sort(), expectedKeys)
@@ -395,7 +397,9 @@ describe('catalogMapper', () => {
     assert.equal(categories[0].cards.length, 1)
   })
 
-  it('ordena tarjetas sin distinguir mayúsculas ni acentos y desempata homónimos por id de variedad sin agrupar productos homónimos (RF-5)', () => {
+  it('conserva el orden de las filas recibidas sin reordenar tarjetas ni agrupar homónimos', () => {
+    // Desde el 16/12 el catálogo ya no reordena: la posición de cada tarjeta es la de su
+    // fila (la spec 002 RF-5 queda pendiente de actualización).
     const cat = { id: 1, name: 'Rostro' }
     // Dos productos distintos con nombres equivalentes salvo acento/mayúsculas
     const prodA = { id: 100, name: 'Áloe Gel', deleted_at: null, categories: cat }
@@ -426,10 +430,10 @@ describe('catalogMapper', () => {
     ]
 
     const { cards } = buildCatalog(rows)
-    // "Fuerte" (id 20) va antes que "suave"/"Suave"; entre las dos "suave" empatadas gana variedad id 10 antes que id 30
+    // La grilla pinta las tarjetas en el mismo orden en que llegan las filas.
     assert.deepEqual(
       cards.map((c) => c.id),
-      [20, 10, 30],
+      [30, 10, 20],
     )
   })
 

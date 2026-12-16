@@ -35,24 +35,24 @@ export function buildCatalog(rows, getPublicImageUrl) {
   }
 
   // Ordena los pares producto-variedad por nombre de producto, nombre de variedad e id de variedad ascendente (RF-5).
-  const sortedEntries = [...visibleEntries].sort((a, b) => {
-    const byProduct = compareNames(a.productName, b.productName)
-    if (byProduct !== 0) return byProduct
+  // const sortedEntries = [...visibleEntries].sort((a, b) => {
+  //   const byProduct = compareNames(a.productName, b.productName)
+  //   if (byProduct !== 0) return byProduct
 
-    const byVariety = compareNames(a.varietyName, b.varietyName)
-    if (byVariety !== 0) return byVariety
+  //   const byVariety = compareNames(a.varietyName, b.varietyName)
+  //   if (byVariety !== 0) return byVariety
 
-    return a.varietyId - b.varietyId
-  })
+  //   return a.varietyId - b.varietyId
+  // })
 
-  // Construye las tarjetas con exactamente las 7 claves del contrato (RF-17) y agrupa por categoría visible.
+  // Construye las tarjetas y agrupa por categoría visible. La tarjeta mantiene su
+  // contrato (RF-17) y suma `productId` como octava clave: es el producto al que
+  // pertenece la variedad y con el que la tarjeta enlaza a su página de detalle.
   const cards = []
   const categoriesMap = new Map()
 
-  for (const entry of sortedEntries) {
-    // El nombre lleva "Producto — Variedad" siempre que la variedad tenga nombre, sea o no la única
-    // del producto. Solo la variedad por defecto del alta con presentación directa se persiste sin
-    // nombre: en ese caso la tarjeta muestra únicamente el nombre del producto (RF-9 de la spec 006).
+  for (const entry of visibleEntries) {
+    // El nombre lleva "Producto — Variedad" (RF-9 de la spec 006).
     const hasVarietyName = entry.varietyName.trim().length > 0
     const cardName = hasVarietyName
       ? `${entry.productName} — ${entry.varietyName}`
@@ -64,7 +64,8 @@ export function buildCatalog(rows, getPublicImageUrl) {
     const image = storagePath ? getPublicImageUrl(storagePath) : null
 
     const card = {
-      id: entry.varietyId,
+      id: entry.varietyId, 
+      productId: entry.productId, // Id del producto (no de la variedad): destino del enlace de la tarjeta.
       name: cardName,
       category: entry.categoryName,
       price: entry.representative.price,

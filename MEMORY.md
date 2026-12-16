@@ -2,42 +2,37 @@
 Memoria del proyecto entre sesiones. Máximo ~50 líneas.
 
 ## Estado actual
-- Landing v1 (Hero, Values, ProductGrid, About, Testimonials, Newsletter, Footer): el catálogo público lee de Supabase con rol anónimo en una sola petición.
-- Specs 001–006 implementadas, cerradas y verificadas. La 006 (alta con presentación directa) incluye la validación manual desde `/admin` con sesión de administrador (15/12/2026).
-- Base (verificado el 14/12/2026): 5 categorías, 10 productos, 12 variedades, 14 presentaciones, 4 imágenes; aromas: 3 (dato previo, sin reverificar). La validación manual del 15/12/2026 publicó un producto con variedad por defecto; los conteos pueden haber cambiado.
-- Roles en Supabase Auth sin tablas de usuarios: el claim `role` de `app_metadata` distingue admin (`admin`) de cliente (ausencia); registro abierto. 18 políticas RLS: el admin CRUDea las 6 tablas y el cliente no escribe.
-- Stack: Vite + React 19 + React Router 8 + JS puro. Estilos en `src/styles/`. Tests de lógica con `node --test` (162 verdes).
+- Tarjetas clicables → `/productos/:productId/variedades/:varietyId`: página por variedad que la lee por id en una sola petición (raíz `varieties` con producto+categoría y presentaciones con aroma e imágenes anidadas) y hoy muestra el nombre del producto (16/12/2026).
+- El SELECT del detalle ya trae todo para el render completo: descripciones de producto/variedad/presentación, precio, peso, unidad, etiqueta, aroma y fotos con `is_main`. Sin stock (la compra sigue deshabilitada).
+- Specs 001–006 implementadas, cerradas y verificadas; la 006 validada manualmente desde `/admin` (15/12/2026). Hay altas de prueba en la base (productos 58, 67, 68, 70).
+- Roles en Supabase Auth sin tablas de usuarios: claim `role` de `app_metadata` distingue admin de cliente; registro abierto. 18 políticas RLS: el admin CRUDea las 6 tablas y el cliente no escribe.
+- Stack: Vite + React 19 + React Router 8 + JS puro. Estilos en `src/styles/`. Tests `node --test` (174 verdes).
+- Verificado con Chrome DevTools: clic en tarjeta (desktop y móvil), link directo con refresco, desajuste producto/variedad → "no existe", ids inválidos sin consultar la base.
 
 ## Decisiones (y por qué)
-- Router con `BrowserRouter`, `lazy()` + `Suspense`; filtro sincronizado con la URL (`?categoria=...`, `replace: true`). Sin Zustand: no hay estado global compartido.
-- Lógica fuera de componentes: `utils/` + `hooks/` + tests con `node --test`. Clave pública de Supabase en el frontend (excepción aprobada al principio 5); `service_role` prohibido.
-- Rol por claim de `app_metadata` (003): cero tablas nuevas; el cambio de rol surte efecto al refrescar la sesión. Los admins se crean desde el dashboard/SQL, nunca desde la web.
-- Publicación (005): `publishProductAggregate` valida → sube imágenes a Storage → una sola RPC `publish_product` (SECURITY INVOKER, `search_path` vacío). «Guardar como borrador» sigue siendo solo memoria.
-- Bucket `product-images` público con una sola política de INSERT para `authenticated` con claim `admin`. Imágenes antes de la RPC: si una subida falla no se llama a la RPC.
-- `useProductPublication` publica con guarda doble (`useRef` + `isPublishing`) y captura el borrador antes del primer `await`.
-- 006: la variedad por defecto se persiste con `name = ''` y `description` nula (no hay dato real que inventar); la marca local `isDefault` no viaja al payload. El índice único `(product_id, lower(btrim(name)))` ya impide dos por producto: no se creó índice ni permisos nuevos.
-- 006: la transición completa vive en `productDraft.js` (`savePresentationToDraft`, `getOrCreateDefaultVariety`, `upsertVariety`, `removeDirectPresentation`) y el hook solo despacha su resultado; así el test cubre la misma función que usa la UI.
-- 006: `validatePublicationDraft` exime nombre y descripción solo cuando la variedad por defecto es la única; un borrador mixto usa la rama normal y exige ambos campos. Frontend público sin cambios (RF-9 ya funcionaba).
-- 006: el nombre de la tarjeta lleva "Producto — Variedad" **siempre que la variedad tenga nombre** (tras `trim`), sea o no la única del producto; solo la variedad por defecto (`name = ''`) muestra el nombre del producto sin sufijo. **Esto contradice el RF-7 de la spec 002** ("solo el nombre del producto cuando esa variedad es la única visible"): la spec 002 hay que actualizarla. Consecuencia en los datos demo: 5 productos con una sola variedad llamada `Única` ahora muestran "… — Única" (pendiente de decisión: limpiar el dato o tratar `Única` como marcador).
-- La base garantiza como máximo una variedad sin nombre por producto: índice único `varieties_product_name_unique` sobre `(product_id, lower(btrim(name)))`. No hace falta añadir reglas en el frontend para impedir la mezcla.
-- El catálogo consulta filas y columnas `deleted_at` sin filtros explícitos; RLS las oculta para anon/cliente, pero la política admin permite leer bajas. Mantener en `catalogMapper` los guards de variedad y producto para que la vista pública no dependa de la sesión activa.
-- Las imágenes del catálogo guardan `storage_path` en la base; el mapper conserva las imágenes de la presentación representativa y el hook las convierte a URL pública del bucket `product-images` para `ProductCard`.
-- 006: migración `20261214190949_direct_presentation.sql` aplicada en el Supabase remoto del proyecto: quita `varieties_name_not_blank` y reemplaza `publish_product`. Verificada en base con transacción y rollback (publicación normal y directa, rechazo de la segunda variedad vacía con 23505, sin filas residuales).
+- **Páginas por VARIEDAD** (revierte la del 15/12): la URL jerárquica lleva ambos ids y `fetchVarietyDetail` compara `products.id` de la fila contra el parámetro — desajuste = "no existe". `varietyQuery.js` reemplaza a `productQuery.js` (borrado) y `useProduct` → `useVarietyDetail`.
+- **Decisión del usuario (16/12): el catálogo NO reordena tarjetas** (sort RF-5 comentado por él) y `CATALOG_SELECT` sin `weight`/`unit`. Consecuencias aceptadas: tarjetas en orden de inserción (PostgREST sin `.order()` las devuelve en orden arbitrario) y desempate a igual precio de la representativa librado al orden de filas (`weight` llega `NaN`, no rompe). Tests adaptados para documentarlo.
+- La tarjeta suma `productId` como 8.ª clave (contrato "7 claves" de la 002: actualizar esa spec, pendiente también por RF-7 y ahora por RF-5).
+- Tarjeta clicable con "stretched link": el `Link` vive en el h3 y su `::after` cubre la tarjeta; el botón "Comprar" queda fuera del ancla y elevado (z-index 1) para no navegar al clicarlo.
+- `useVarietyDetail` deriva el estado en el render (resultado etiquetado `productId/varietyId#attempt`): evita `setState` síncrono dentro del efecto, que oxlint marca.
+- Router con `BrowserRouter`, `lazy()` + `Suspense`. Sin Zustand: no hay estado global compartido. Lógica fuera de componentes: `utils/` + `hooks/` + tests.
+- Clave pública de Supabase en el frontend (excepción aprobada al principio 5); `service_role` prohibido. `aromas` tiene política SELECT para anon: el anidado funciona sin tocar RLS.
+- Publicación (005): valida → sube imágenes a Storage → una sola RPC `publish_product` (SECURITY INVOKER, `search_path` vacío). «Guardar borrador» solo memoria. 006: variedad por defecto con `name = ''`; la transición vive en `productDraft.js`.
+- El sufijo "— Variedad" va siempre que la variedad tenga nombre. Dato demo "Única": pendiente limpiar o tratar como marcador.
 
 ## Aprendizajes y errores a evitar
-- No encadenar `setActiveVariety` + `saveVariety` leyendo el estado después de despachar: el cierre obsoleto perdía la presentación (causa del bug de la 006). Calcular el estado derivado antes de despachar.
-- `publishProductAggregate` no ejecutaba `validatePublicationDraft` (regresión de la 005, corregida en T1): la orquestación debe validar aunque el hook ya lo haga.
-- `apply_migration` registra la versión del momento de aplicación, que puede diferir del nombre del archivo: renombrar el archivo a la versión registrada para que una sincronización no lo reaplique.
-- Los tests del caso mixto no pueden fallar en rojo previo (el código viejo rechaza todo borrador sin nombre): son guardas contra una exención indebida, no pruebas del cambio.
-- El sufijo "— Variedad" no debe depender de cuántas variedades tenga el producto: condicionarlo a "más de una" ocultaba el nombre de la única variedad (producto 58, "Shampoo — Cabello graso"). La condición correcta es solo si la variedad tiene nombre.
-- En el editor directo, `AddVariety` se remonta con una `key` por presentación objetivo (`variedad-nueva` / `variedad-presentación`): evita un efecto de sincronización que pise lo escrito.
-- Verificar en base sin dejar rastro: `begin; … rollback;` y capturar los errores de la RPC con `exception when others` hacia una tabla temporal (los `RAISE NOTICE` no llegan por la herramienta).
-- `useSearchParams`: `getAll('categoria')` devuelve `['']` con `?categoria=`; hay que distinguirlo de `[]`. `supabase-js` reintenta solo GET; desactivado con `db: { retry: false }`.
-- PG 17: `pg_policies` expone el WITH CHECK como `with_check`. `has_table_privilege` puede dar `true` y la barrera real es RLS: probar el INSERT de verdad.
-- GoTrue: `example.*` rechazado; el signup duplicado no actualiza la contraseña; confirmación de correo activa y cuota horaria baja (429).
-- El servidor de desarrollo en `localhost:5173` suele quedar corriendo de sesiones anteriores: al levantar otro, Vite usa 5174.
-- Deuda: marca mezclada LoryMar/Raíz & Flor; falta `robots.txt`; input del newsletter sin `autocomplete`; falta fallback SPA en deploy.
+- oxlint `react/set-state-in-effect` + `exhaustive-deps`: derivar el estado en el render etiquetando cada resultado con su petición, y meter las dependencias derivadas en el arreglo de deps.
+- El catálogo consulta `deleted_at` sin filtrar: RLS oculta bajas a anon/cliente, pero el mapper y `fetchVarietyDetail` mantienen guards (la sesión de admin ve bajas).
+- PostgREST sin `.order()` devuelve filas en orden arbitrario: con el reordenado desactivado, el orden de la grilla depende de la base.
+- No encadenar `setActiveVariety` + `saveVariety` leyendo el estado tras el despacho: calcular el estado derivado antes de despachar.
+- `apply_migration` registra la versión del momento, que puede diferir del nombre del archivo: renombrar al valor registrado.
+- Verificar en base sin rastro: `begin; … rollback;` y capturar errores de RPC hacia tabla temporal (los `RAISE NOTICE` no llegan).
+- `useSearchParams`: `getAll('categoria')` devuelve `['']` con `?categoria=`. `supabase-js` reintenta solo GET: desactivado con `db: { retry: false }`.
+- PG 17: `pg_policies` expone el WITH CHECK como `with_check`. `has_table_privilege` puede dar true y la barrera real es RLS: probar el INSERT real.
+- El dev server suele quedar corriendo (5173 de sesiones previas); al levantar otro, Vite usa 5174.
+- Deuda: imagen demo `demo/champu-romero-1.jpg` bloqueada por CORB en Storage (naturalWidth 0; las subidas por el flujo cargan bien); enlaces del navbar (`#productos`…) no hacen nada fuera del home; falta `robots.txt`; `autocomplete` del newsletter; fallback SPA en deploy; marca mezclada LoryMar/Raíz & Flor.
 
 ## Próximos pasos
-- Pendientes previos: vista de detalle y carrusel de categorías (el Hero sigue con `src/data/products.js`); focus trap y retorno de foco del modal de login.
+- Render completo del detalle: mapper `buildVarietyDetail` (guards + presentaciones ordenadas por precio + imágenes con `is_main` primero) y UI con descripciones, presentaciones y galería.
+- Carrusel de categorías (el Hero sigue con `src/data/products.js`); focus trap y retorno de foco del modal de login.
 - La cuenta de cliente de las pruebas queda a elección del usuario (borrable desde el dashboard); la del dueño se conserva.
