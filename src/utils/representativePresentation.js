@@ -8,7 +8,8 @@ function normalizeTag(tag) {
 }
 
 // Compara dos presentaciones por menor precio, luego menor peso numérico (sin importar la unidad) y luego menor id.
-function comparePresentations(a, b) {
+// La usa también el detalle para ordenar el selector de presentaciones.
+export function comparePresentations(a, b) {
   if (a.price !== b.price) return a.price - b.price
   if (a.weight !== b.weight) return a.weight - b.weight
   return a.id - b.id

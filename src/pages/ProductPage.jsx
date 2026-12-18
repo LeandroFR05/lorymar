@@ -2,11 +2,11 @@ import { Link, useParams } from 'react-router'
 import Footer from '../components/layout/Footer.jsx'
 import Navbar from '../components/layout/Navbar.jsx'
 import { useVarietyDetail } from '../hooks/useVarietyDetail.js'
+import ProductInformation from '../components/ui/ProductInformation.jsx'
 
 // Página de detalle: la URL nombra el producto y la variedad clickeada
 // (`/productos/:productId/variedades/:varietyId`). Lee la variedad con su producto y
-// sus presentaciones en una sola petición y hoy muestra el nombre del producto;
-// descripciones, presentaciones y galería llegan con el render completo.
+// sus presentaciones en una sola petición y muestra su información en el bloque de detalle.
 export default function ProductPage() {
   const { productId, varietyId } = useParams()
   const { status, detail, error, retry } = useVarietyDetail(productId, varietyId)
@@ -50,12 +50,11 @@ export default function ProductPage() {
               </div>
             )}
 
-            {/* Variedad encontrada: por ahora, el nombre del producto */}
+            {/* Variedad encontrada: bloque con la información de la variedad */}
             {status === 'ready' && detail && (
               <>
                 <Link to="/" className="product-page__back">← Volver al catálogo</Link>
-                <p className="eyebrow">Producto</p>
-                <h1 className="product-page__name">{detail.products.name}</h1>
+                <ProductInformation detail={detail} />
               </>
             )}
           </div>

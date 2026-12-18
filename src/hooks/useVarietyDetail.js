@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { buildVarietyDetail } from '../utils/varietyDetailMapper.js'
 import { fetchVarietyDetail } from '../utils/varietyQuery.js'
 import { supabase } from '../utils/supabaseClient.js'
 
@@ -7,16 +8,20 @@ const LOADING_STATUS = 'loading'
 const READY_STATUS = 'ready'
 const NOT_FOUND_STATUS = 'notfound'
 const ERROR_STATUS = 'error'
+const IMAGE_BUCKET = 'product-images'
 
-// Hook propio que lee la variedad de la URL con su producto y presentaciones en una sola petición (vista de detalle).
+function getPublicImageUrl(storagePath) {
+  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(storagePath).data.publicUrl
+}
+
+// Hook propio que lee la variedad de la URL con su producto y presentaciones en una sola
+// petición y devuelve el modelo que consume la vista de detalle.
 export function useVarietyDetail(productId, varietyId) {
-  // Cada lectura guarda su resultado junto a la petición que lo originó.
-  const [result, setResult] = useState(null)
-  // El reintento incrementa el contador para repetir el efecto con los mismos ids.
-  const [attempt, setAttempt] = useState(0)
+  
+  const [result, setResult] = useState(null) // Cada lectura guarda su resultado junto a la petición que lo originó.
+  const [attempt, setAttempt] = useState(0) // El reintento incrementa el contador para repetir el efecto con los mismos ids.
 
-  // Identificador de la petición vigente: cambia con cualquiera de los dos ids o con el reintento.
-  const requestId = `${productId}/${varietyId}#${attempt}`
+  const requestId = `${productId}/${varietyId}#${attempt}` // Identificador de la petición vigente: cambia con cualquiera de los dos ids o con el reintento.
 
   useEffect(() => {
     // Ignora la respuesta de una petición anterior (cambio de ids, reintento o desmontaje).
@@ -26,7 +31,11 @@ export function useVarietyDetail(productId, varietyId) {
       // Variedad encontrada (o no encontrada: null) según validez, visibilidad y coherencia.
       (found) => {
         if (stale) return
-        setResult({ requestId, detail: found ?? null })
+        // La fila cruda se convierte en el modelo de la vista; sin fila, "no encontrado".
+        setResult({
+          requestId,
+          detail: found ? buildVarietyDetail(found, getPublicImageUrl) : null,
+        })
       },
       // Error de lectura: se muestra con reintento.
       (loadError) => {
